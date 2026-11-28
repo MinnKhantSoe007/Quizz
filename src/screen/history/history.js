@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
 import { getDocs, collection } from 'firebase/firestore';
 import { LineChart } from 'react-native-chart-kit';
-import BackButton from '../../components/BackButton';
+import ScreenHeader from '../../components/ScreenHeader';
 import Loader from '../../components/Loader';
 import SelectField from '../../components/SelectField';
 import { fetchAllPlayers } from '../../utils/fetchAllPlayers';
@@ -105,12 +105,7 @@ export default function History({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <BackButton style={{ paddingHorizontal: 0 }} />
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {category?.title}
-        </Text>
-      </View>
+      <ScreenHeader title={category?.title} />
 
       <ScrollView showsVerticalScrollIndicator={false}>
         {isGuest && (

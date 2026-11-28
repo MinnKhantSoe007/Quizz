@@ -9,22 +9,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
   },
 
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: Spacing.sm,
-    marginBottom: Spacing.lg,
-  },
-
-  headerTitle: {
-    flex: 1,
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.xl,
-    color: Colors.primary,
-    textAlign: 'center',
-    marginHorizontal: Spacing.sm,
-  },
-
   emptyText: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.md,

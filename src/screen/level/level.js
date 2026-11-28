@@ -5,7 +5,7 @@ import { styles } from "./style";
 import { FIREBASE_FIRESTORE as firestore } from "../../../firebaseConfig";
 import { collection, doc, onSnapshot } from "firebase/firestore";
 import { authenticateDevice } from "../../utils/localAuth";
-import BackButton from "../../components/BackButton";
+import ScreenHeader from '../../components/ScreenHeader';
 import CategoryCard from "../../components/CategoryCard";
 import FloatingButton from '../../components/FloatingButton';
 import SortSheet from "../../components/SortSheet";
@@ -130,13 +130,7 @@ export default function Level({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <BackButton
-          onPress={() => navigation.popTo("Category")}
-          style={{ position: "absolute", left: 0, paddingHorizontal: 0 }}
-        />
-        <Text style={styles.headerTitle}>Choose Level</Text>
-      </View>
+      <ScreenHeader title="Choose Level" onPress={() => navigation.popTo("Category")} />
 
       <SearchBar
         placeholder="Search by level..."

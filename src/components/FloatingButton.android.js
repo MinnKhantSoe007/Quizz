@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { Host, FloatingActionButton, Icon } from '@expo/ui/jetpack-compose';
+import { Host, FloatingActionButton, SmallFloatingActionButton, Icon } from '@expo/ui/jetpack-compose';
 import { Colors } from '../theme/theme';
 import { floatingStyles } from './floatingStyles';
 
@@ -15,14 +15,18 @@ const ICONS = {
  * Props: icon ('add' | 'ranking' | 'delete'), onPress, color, side ('left' | 'right' | 'inline').
  */
 export default function FloatingButton({ icon, onPress, color = Colors.primary, side = 'right' }) {
+  // Inline (header) buttons use the small size; corner buttons stay regular.
+  const inline = side === 'inline';
+  const Fab = inline ? SmallFloatingActionButton : FloatingActionButton;
+
   return (
-    <View style={side === 'inline' ? null : [floatingStyles.base, floatingStyles[side]]}>
+    <View style={inline ? null : [floatingStyles.base, floatingStyles[side]]}>
       <Host matchContents>
-        <FloatingActionButton onClick={onPress} containerColor={color}>
-          <FloatingActionButton.Icon>
-            <Icon source={ICONS[icon]} size={24} tint={Colors.white} />
-          </FloatingActionButton.Icon>
-        </FloatingActionButton>
+        <Fab onClick={onPress} containerColor={color}>
+          <Fab.Icon>
+            <Icon source={ICONS[icon]} size={inline ? 20 : 24} tint={Colors.white} />
+          </Fab.Icon>
+        </Fab>
       </Host>
     </View>
   );

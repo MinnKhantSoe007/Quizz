@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, FlatList, Platform } from 'react-native';
+import { View, Text, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
 import { collection, doc, onSnapshot, deleteDoc } from 'firebase/firestore';
 import { styles } from './style';
-import BackButton from '../../components/BackButton';
+import ScreenHeader from '../../components/ScreenHeader';
 import CategoryCard from '../../components/CategoryCard';
 import SearchBar from '../../components/SearchBar';
 import FloatingButton from '../../components/FloatingButton';
@@ -112,14 +112,13 @@ export default function QuizCategory({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        {/* Same width as the delete button, so the title stays centred. */}
-        <BackButton fallbackRoute="Question" style={{ paddingHorizontal: 0, width: Platform.OS === 'ios' ? 67 : 56 }} />
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {category.title}
-        </Text>
-        <FloatingButton icon="delete" side="inline" color={Colors.error} onPress={() => setDeleteModalVisible(true)} />
-      </View>
+      <ScreenHeader
+        title={category.title}
+        fallbackRoute="Question"
+        right={
+          <FloatingButton icon="delete" side="inline" color={Colors.error} onPress={() => setDeleteModalVisible(true)} />
+        }
+      />
 
       <SearchBar
         value={searchQuery}

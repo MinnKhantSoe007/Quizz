@@ -6,7 +6,7 @@ import { collection, addDoc, updateDoc, deleteDoc, onSnapshot, doc } from 'fireb
 import { getAuth } from 'firebase/auth';
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
 import AppButton from '../../components/AppButton';
-import BackButton from '../../components/BackButton';
+import ScreenHeader from '../../components/ScreenHeader';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import DateTimeField from '../../components/DateTimeField';
 import DateTimePickerModal from '../../components/DateTimePickerModal';
@@ -167,7 +167,11 @@ export default function CreateQuiz({ route, navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <BackButton disabled={saving} />
+      <ScreenHeader
+        title={isEdit ? 'Edit Question' : 'Add Question'}
+        disabled={saving}
+        style={styles.header}
+      />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -184,13 +188,14 @@ export default function CreateQuiz({ route, navigation }) {
           }}
         />
 
-        <Text style={styles.title}>{isEdit ? 'Edit Question' : 'Add Question'}</Text>
-
         <InputField label="Question :" placeholder="Enter the question" value={question} onChangeText={setQuestion} />
 
         <Text style={styles.label}>Options :</Text>
         {options.map((option, index) => (
           <View key={index} style={styles.optionRow}>
+            <View style={styles.optionNumber}>
+              <Text style={styles.optionNumberText}>{index + 1}</Text>
+            </View>
             <InputField
               style={styles.optionInput}
               placeholder={`Option ${index + 1}`}
@@ -215,8 +220,8 @@ export default function CreateQuiz({ route, navigation }) {
           key={options.length}
           style={styles.segmented}
           tintColor={Colors.primaryHighlight}
-          // Short labels once there are too many segments to fit "Option N".
-          values={options.map((_, index) => (options.length > 3 ? `${index + 1}` : `Option ${index + 1}`))}
+          // Same numbers as the option rows above.
+          values={options.map((_, index) => `${index + 1}`)}
           selectedIndex={correctIndex}
           onChange={({ nativeEvent }) => setCorrectIndex(nativeEvent.selectedSegmentIndex)}
         />
@@ -300,7 +305,7 @@ export default function CreateQuiz({ route, navigation }) {
               <AppButton
                 label="Delete"
                 onPress={() => setConfirmDelete(true)}
-                variant="outline"
+                variant="filled"
                 color={Colors.error}
                 disabled={saving}
                 style={styles.deleteButton}

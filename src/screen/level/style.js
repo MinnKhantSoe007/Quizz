@@ -8,21 +8,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
   },
 
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 56, // fits the absolutely positioned glass back button
-    marginTop: Spacing.sm,
-    marginBottom: Spacing.lg,
-  },
-
-  headerTitle: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.xl,
-    color: Colors.primary,
-  },
-
   listContainer: {
     flex: 1,
     marginBottom: Spacing.xxl,

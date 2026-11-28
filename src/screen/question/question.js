@@ -267,7 +267,6 @@ export default function Question({ navigation }) {
       badge={item.title}
       title={item.title}
       subtitle={`${item.quizCount ?? 0} Quiz${(item.quizCount ?? 0) === 1 ? '' : 's'}`}
-      tag={item.title}
       onPress={() => handleCategoryPress(item)}
     />
   );

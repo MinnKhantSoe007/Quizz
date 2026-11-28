@@ -13,8 +13,11 @@ const SYMBOLS = { add: 'plus', ranking: 'chart.bar', delete: 'trash' };
  * Props: icon ('add' | 'ranking' | 'delete'), onPress, color, side ('left' | 'right' | 'inline').
  */
 export default function FloatingButton({ icon, onPress, color = Colors.primary, side = 'right' }) {
+  // Inline (header) buttons match the back button's size; corner buttons stay large.
+  const inline = side === 'inline';
+
   return (
-    <View style={side === 'inline' ? null : [floatingStyles.base, floatingStyles[side]]}>
+    <View style={inline ? null : [floatingStyles.base, floatingStyles[side]]}>
       <Host matchContents>
         <Button
           onPress={onPress}
@@ -22,9 +25,9 @@ export default function FloatingButton({ icon, onPress, color = Colors.primary, 
         >
           <Image
             systemName={SYMBOLS[icon]}
-            size={24}
+            size={inline ? 18 : 24}
             color={Colors.white}
-            modifiers={[frame({ width: 36, height: 40 })]}
+            modifiers={[frame(inline ? { width: 18, height: 20 } : { width: 36, height: 40 })]}
           />
         </Button>
       </Host>
