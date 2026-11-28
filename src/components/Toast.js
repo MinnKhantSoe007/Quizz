@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Animated, Text, StyleSheet } from 'react-native';
 import { Shadow, Colors, FontFamily, FontSize, Radius, Spacing } from '../theme/theme';
 
@@ -11,7 +11,7 @@ import { Shadow, Colors, FontFamily, FontSize, Radius, Spacing } from '../theme/
  * needs to show a toast while a field is focused.
  */
 export default function Toast({ message }) {
-  const opacity = useRef(new Animated.Value(0)).current;
+  const [opacity] = useState(() => new Animated.Value(0));
   const [displayMessage, setDisplayMessage] = useState('');
 
   useEffect(() => {

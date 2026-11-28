@@ -46,9 +46,8 @@ export default function UpdateStudentAccount({ navigation }) {
           ? 'Current password is incorrect'
           : error.message
       );
-    } finally {
-      setUpdating(false);
     }
+    setUpdating(false);
   };
 
   return (

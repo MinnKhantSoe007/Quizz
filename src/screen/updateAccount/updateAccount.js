@@ -70,9 +70,8 @@ export default function UpdateAccount({ navigation }) {
     } catch (error) {
       console.error("Error updating profile:", error);
       showToast("Failed to update profile.");
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   };
 
   return (

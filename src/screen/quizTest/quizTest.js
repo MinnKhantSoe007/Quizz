@@ -4,7 +4,7 @@ import { styles } from "./style";
 import { Colors } from "../../theme/theme";
 import Loader from "../../components/Loader";
 import QuizProgress from "../../components/QuizProgress";
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { ImageResource } from "../../resource/imageResource";
 import { TouchableRipple } from "react-native-paper";
 import { Ionicons, Entypo } from '@expo/vector-icons';
@@ -15,6 +15,49 @@ import { collection, query, where, onSnapshot, doc, addDoc } from "firebase/fire
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { parseDateTime } from '../../utils/format';
 
+// Outside the component: React Compiler rejects assigning to a hook's return value inside it.
+const loopForever = (player) => {
+  player.loop = true;
+};
+
+// Outside QuizTest so options keep their identity between renders instead of remounting.
+function AnswerOption({ option, index, questionId, selectedOption, correctOption, quizEnded, isOptionDisabled, onPress }) {
+  const isSelected = selectedOption[questionId] === option;
+  const isCorrect = correctOption === option;
+
+  if (!option) {
+    return null; // Do not render the option if it is empty
+  }
+
+  let containerStyle = styles.answer_container;
+  let showSelectedText = false;
+
+  if (isSelected && !quizEnded) {
+    containerStyle = styles.selected_option_container; // Highlight selected option while quiz is in progress
+    showSelectedText = true;
+  } else if (quizEnded && isCorrect) {
+    containerStyle = styles.correct_answer_container; // Reveal the correct option once the quiz ends
+    showSelectedText = true;
+  } else if (quizEnded && isSelected && !isCorrect) {
+    containerStyle = styles.wrong_answer_container; // Highlight the wrong pick once the quiz ends
+    showSelectedText = true;
+  }
+
+  return (
+    <TouchableRipple
+      onPress={() => onPress(option, questionId)}
+      borderless
+      disabled={isOptionDisabled}
+      style={styles.rippleWrapper}
+    >
+      <View style={containerStyle}>
+        <Text style={[styles.answer, showSelectedText && styles.answerSelected]}>
+          {index + 1}. {option}
+        </Text>
+      </View>
+    </TouchableRipple>
+  );
+}
 
 export default function QuizTest({ navigation, route }) {
   const { timeLimit, category, difficultyLevel } = route.params;
@@ -28,8 +71,8 @@ export default function QuizTest({ navigation, route }) {
   const [quizEnded, setQuizEnded] = useState(false);
   const currentQuestion = questions[currentQuestionIndex];
   const isLastQuestion = currentQuestionIndex === questions.length - 1;
-  const directionRef = useRef(1); // 1 = advancing, -1 = going back
-  const cardAnim = useRef(new Animated.Value(1)).current;
+  const [direction, setDirection] = useState(1); // 1 = advancing, -1 = going back
+  const [cardAnim] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     cardAnim.setValue(0);
@@ -42,7 +85,7 @@ export default function QuizTest({ navigation, route }) {
 
   const cardTranslateX = cardAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [directionRef.current * 24, 0],
+    outputRange: [direction * 24, 0],
   });
 
   useEffect(() => {
@@ -76,7 +119,7 @@ export default function QuizTest({ navigation, route }) {
   }, []);
 
   useEffect(() => {
-    musicPlayer.loop = true;
+    loopForever(musicPlayer);
   }, [musicPlayer]);
 
   useEffect(() => {
@@ -93,52 +136,14 @@ export default function QuizTest({ navigation, route }) {
     }
   };
 
-  const AnswerOption = React.memo(
-    ({ option, index, questionId, selectedOption, correctOption, isOptionDisabled, onPress }) => {
-      const isSelected = selectedOption[questionId] === option;
-      const isCorrect = correctOption === option;
-
-      if (!option) {
-        return null; // Do not render the option if it is empty
-      }
-
-      let containerStyle = styles.answer_container;
-      let showSelectedText = false;
-
-      if (isSelected && !quizEnded) {
-        containerStyle = styles.selected_option_container; // Highlight selected option while quiz is in progress
-        showSelectedText = true;
-      } else if (quizEnded && isCorrect) {
-        containerStyle = styles.correct_answer_container; // Reveal the correct option once the quiz ends
-        showSelectedText = true;
-      } else if (quizEnded && isSelected && !isCorrect) {
-        containerStyle = styles.wrong_answer_container; // Highlight the wrong pick once the quiz ends
-        showSelectedText = true;
-      }
-
-      return (
-        <TouchableRipple
-          onPress={() => onPress(option, questionId)}
-          borderless
-          disabled={isOptionDisabled}
-          style={styles.rippleWrapper}
-        >
-          <View style={containerStyle}>
-            <Text style={[styles.answer, showSelectedText && styles.answerSelected]}>
-              {index + 1}. {option}
-            </Text>
-          </View>
-        </TouchableRipple>
-      );
-    }
-  );
-
-  const validateAnswer = useCallback((selectedOption, questionId) => {
+  const validateAnswer = (selectedOption, questionId) => {
     if (quizEnded) return; // Do not allow changes after the quiz ends
     setCurrentOptionSelected((prevSelected) => ({ ...prevSelected, [questionId]: selectedOption }));
-  });
+  };
 
-  const endQuiz = useCallback(async () => {
+  // Memoized by React Compiler. The end-time interval below depends on that: if this changed
+  // every render, the music status updates would keep restarting the interval.
+  const endQuiz = async () => {
     if (quizEnded) return; // Ensure endQuiz is only called once
 
     setIsOptionDisabled(true);
@@ -184,7 +189,7 @@ export default function QuizTest({ navigation, route }) {
     } catch (error) {
       console.error('Error adding history data:', error);
     }
-  }, [questions, currentOptionSelected, quizEnded, category.name, difficultyLevel]);
+  };
 
   useEffect(() => {
     // Assuming endTime is the same for all questions
@@ -203,7 +208,7 @@ export default function QuizTest({ navigation, route }) {
   };
 
   const goToPrevious = () => {
-    directionRef.current = -1;
+    setDirection(-1);
     setCurrentQuestionIndex((index) => Math.max(0, index - 1));
   };
 
@@ -212,7 +217,7 @@ export default function QuizTest({ navigation, route }) {
       endQuiz();
       return;
     }
-    directionRef.current = 1;
+    setDirection(1);
     setCurrentQuestionIndex((index) => Math.min(questions.length - 1, index + 1));
   };
 
@@ -345,6 +350,7 @@ export default function QuizTest({ navigation, route }) {
                   questionId={currentQuestion.id}
                   selectedOption={currentOptionSelected}
                   correctOption={currentQuestion.correct_option}
+                  quizEnded={quizEnded}
                   isOptionDisabled={isOptionDisabled}
                   onPress={validateAnswer}
                 />

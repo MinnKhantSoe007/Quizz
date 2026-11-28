@@ -36,9 +36,8 @@ export default function History({ navigation, route }) {
         if (allPlayers.length > 0) setSelectedPlayer(allPlayers[0]);
       } catch (error) {
         console.error('Error fetching players:', error);
-      } finally {
-        setLoading(false);
       }
+      setLoading(false);
     };
 
     loadPlayers();
@@ -48,37 +47,33 @@ export default function History({ navigation, route }) {
     if (isGuest && !selectedPlayer) return;
 
     const fetchHistory = async () => {
-      setLoading(true);
-      try {
-        const querySnapshot = await getDocs(collection(firestore, 'history'));
-        const historyData = querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+      const querySnapshot = await getDocs(collection(firestore, 'history'));
+      const historyData = querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
 
-        const nameToFilter = isGuest ? selectedPlayer.name : studentName;
-        const uidToFilter = isGuest ? selectedPlayer.id : studentUid;
+      const nameToFilter = isGuest ? selectedPlayer.name : studentName;
+      const uidToFilter = isGuest ? selectedPlayer.id : studentUid;
 
-        const filteredData = historyData.filter((item) =>
-          item.studentName === nameToFilter &&
-          item.studentUid === uidToFilter &&
-          item.categoryName === category?.title &&
-          item.difficultyLevel === selectedLevel
-        );
+      const filteredData = historyData.filter((item) =>
+        item.studentName === nameToFilter &&
+        item.studentUid === uidToFilter &&
+        item.categoryName === category?.title &&
+        item.difficultyLevel === selectedLevel
+      );
 
-        setHistory(filteredData);
+      setHistory(filteredData);
 
-        if (filteredData.length > 0) {
-          const totalPercent = filteredData.reduce((acc, item) => acc + item.percent, 0);
-          setAveragePercent((totalPercent / filteredData.length).toFixed(2));
-        } else {
-          setAveragePercent(0);
-        }
-      } catch (error) {
-        console.error('Error fetching history:', error);
-      } finally {
-        setLoading(false);
+      if (filteredData.length > 0) {
+        const totalPercent = filteredData.reduce((acc, item) => acc + item.percent, 0);
+        setAveragePercent((totalPercent / filteredData.length).toFixed(2));
+      } else {
+        setAveragePercent(0);
       }
     };
 
-    fetchHistory();
+    setLoading(true);
+    fetchHistory()
+      .catch((error) => console.error('Error fetching history:', error))
+      .finally(() => setLoading(false));
   }, [category?.id, selectedLevel, selectedPlayer, isGuest, studentName, studentUid]);
 
   const chartConfig = {

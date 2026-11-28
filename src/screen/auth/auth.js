@@ -34,7 +34,7 @@ export default function Auth({ navigation }) {
     if (!!secureCode && !!email && !!password) {
       setLoading(true);
 
-      try {
+      const signInQuizzer = async () => {
         const response = await signInWithEmailAndPassword(auth, email, password);
 
         if (!response.user.emailVerified) {
@@ -59,12 +59,14 @@ export default function Auth({ navigation }) {
 
         await rememberRole('quizzer');
         navigation.navigate('Question');
-      } catch (error) {
-        console.log(error);
-        showToast(error.message);
-      } finally {
-        setLoading(false);
-      }
+      };
+
+      await signInQuizzer()
+        .catch((error) => {
+          console.log(error);
+          showToast(error.message);
+        })
+        .finally(() => setLoading(false));
     } else {
       showToast('Please enter all fields correctly.');
     }

@@ -30,9 +30,8 @@ export default function ForgotPassword({ navigation }) {
           ? "No account with that email."
           : error.message,
       );
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   };
 
   return (

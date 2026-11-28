@@ -131,6 +131,8 @@ export default function CreateQuiz({ route, navigation }) {
       endTime: endTime ? endTime.toISOString() : null,
     };
 
+    const creatorUid = getAuth().currentUser?.uid ?? null;
+
     setSaving(true);
     try {
       if (isEdit) {
@@ -138,31 +140,32 @@ export default function CreateQuiz({ route, navigation }) {
       } else {
         await addDoc(collection(firestore, 'categories', categoryId, 'quizzes'), {
           ...data,
-          creatorUid: getAuth().currentUser?.uid ?? null,
+          creatorUid,
         });
       }
       navigation.goBack();
     } catch (error) {
       showToast(`Error saving question: ${error.message}`);
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   const handleDelete = async () => {
     setConfirmDelete(false);
     setSaving(true);
-    try {
+    const deleteQuestion = async () => {
       if (!(await authenticateDevice('Authenticate to delete this question'))) {
         return showToast('Authentication failed. Question not deleted.');
       }
       await deleteDoc(doc(firestore, 'categories', categoryId, 'quizzes', quiz.id));
       navigation.goBack();
-    } catch (error) {
-      showToast(`Error deleting question: ${error.message}`);
-    } finally {
-      setSaving(false);
-    }
+    };
+
+    await deleteQuestion()
+      .catch((error) => {
+        showToast(`Error deleting question: ${error.message}`);
+      })
+      .finally(() => setSaving(false));
   };
 
   return (

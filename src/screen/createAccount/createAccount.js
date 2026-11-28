@@ -41,17 +41,22 @@ export default function CreateAccount({ navigation, route }) {
     }
 
     setLoading(true);
-    try {
+    const register = async () => {
       if (!isPlayer && !(await verifyQuizzerCode(secureCode))) {
         showToast('Incorrect secure code.');
         return;
       }
 
       let user;
+      let createError;
       try {
         user = (await createUserWithEmailAndPassword(auth, email, password)).user;
       } catch (error) {
-        if (error.code !== 'auth/email-already-in-use') throw error;
+        createError = error;
+      }
+
+      if (createError) {
+        if (createError.code !== 'auth/email-already-in-use') throw createError;
         // Same email, other role: prove ownership with the existing password, then add this role.
         try {
           user = (await signInWithEmailAndPassword(auth, email, password)).user;
@@ -97,13 +102,15 @@ export default function CreateAccount({ navigation, route }) {
       if (!user.emailVerified) await sendEmailVerification(user);
       await signOut(auth);
       setAccModal(true);
-    } catch (error) {
-      // The auth user may exist without a role; retrying with the same email resumes from here.
-      await signOut(auth).catch(() => {});
-      showToast(isWrongCode(error) ? 'Incorrect secure code.' : error.message);
-    } finally {
-      setLoading(false);
-    }
+    };
+
+    await register()
+      .catch(async (error) => {
+        // The auth user may exist without a role; retrying with the same email resumes from here.
+        await signOut(auth).catch(() => {});
+        showToast(isWrongCode(error) ? 'Incorrect secure code.' : error.message);
+      })
+      .finally(() => setLoading(false));
   };
 
   return (

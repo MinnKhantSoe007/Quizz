@@ -41,7 +41,7 @@ export default function StudentAuth({ navigation }) {
     }
 
     setLoading(true);
-    try {
+    const signInPlayer = async () => {
       const { user } = await signInWithEmailAndPassword(auth, email.trim(), password);
 
       if (!user.emailVerified) {
@@ -58,11 +58,13 @@ export default function StudentAuth({ navigation }) {
       await AsyncStorage.setItem('studentUid', user.uid);
       await rememberRole('player');
       navigation.navigate('Category');
-    } catch (error) {
-      showToast('Email or Password is incorrect');
-    } finally {
-      setLoading(false);
-    }
+    };
+
+    await signInPlayer()
+      .catch((error) => {
+        showToast('Email or Password is incorrect');
+      })
+      .finally(() => setLoading(false));
   };
 
   return (

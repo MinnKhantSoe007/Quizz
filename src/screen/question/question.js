@@ -206,9 +206,8 @@ export default function Question({ navigation }) {
     } catch (error) {
       showToast('Error creating category.');
       console.log(error);
-    } finally {
-      setCreating(false);
     }
+    setCreating(false);
   };
 
   const renderCategoryItem = ({ item }) => (
