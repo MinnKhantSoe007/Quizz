@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Text, FlatList, Alert, View } from "react-native";
+import { FlatList, Alert, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { styles } from "./style";
 import { FIREBASE_FIRESTORE as firestore } from "../../../firebaseConfig";
@@ -11,6 +11,7 @@ import FloatingButton from '../../components/FloatingButton';
 import SortSheet from "../../components/SortSheet";
 import SearchBar from "../../components/SearchBar";
 import Loader from "../../components/Loader";
+import EmptyState from '../../components/EmptyState';
 import { Colors } from "../../theme/theme";
 import { formatShortDateTime, parseDateTime } from "../../utils/format";
 
@@ -143,7 +144,11 @@ export default function Level({ navigation, route }) {
         {loading ? (
           <Loader style={styles.loader} />
         ) : filteredCategories.length === 0 ? (
-          <Text style={styles.emptyText}>There is no level right now!</Text>
+          <EmptyState
+            icon={searchQuery ? "search" : "level"}
+            title={searchQuery ? "No matching levels" : "No levels right now"}
+            description={searchQuery ? "Try a different search." : "Timed levels appear here when they open."}
+          />
         ) : (
           <FlatList
             data={filteredCategories}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { getAuth, onAuthStateChanged, signOut, deleteUser } from 'firebase/auth';
 import {
@@ -27,6 +28,7 @@ import FloatingButton from '../../components/FloatingButton';
 import SortSheet from '../../components/SortSheet';
 import SearchBar from '../../components/SearchBar';
 import Loader from '../../components/Loader';
+import EmptyState from '../../components/EmptyState';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import DropdownMenu from '../../components/DropdownMenu';
 import BottomSheet, { BottomSheetView } from '@expo/ui/community/bottom-sheet';
@@ -39,14 +41,12 @@ import { styles } from './style';
 
 export default function Question({ navigation }) {
   const [categories, setCategories] = useState([]);
-  const [filteredCategories, setFilteredCategories] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [userProfilePicture, setUserProfilePicture] = useState(null);
   const [sortModalVisible, setSortModalVisible] = useState(false);
   const [sortOption, setSortOption] = useState('');
   const [addModalVisible, setAddModalVisible] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
   const [deckName, setDeckName] = useState('');
   const [creating, setCreating] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
@@ -74,18 +74,19 @@ export default function Question({ navigation }) {
         })
       );
       setCategories(data);
-      setFilteredCategories(data);
       setLoading(false);
     });
   }, []);
 
-  useEffect(() => {
+  // Re-subscribes on focus: the quiz counts are read once per snapshot, and adding a question
+  // doesn't change its category document, so they'd otherwise go stale.
+  useFocusEffect(useCallback(() => {
     let unsubscribeCategories;
 
     const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
       if (!user) {
         setCategories([]);
-        setFilteredCategories([]);
+        setLoading(false);
         setUserProfilePicture(null);
         return;
       }
@@ -94,7 +95,6 @@ export default function Question({ navigation }) {
         setUserProfilePicture(user.photoURL);
       }
 
-      setLoading(true);
       unsubscribeCategories = fetchCategoriesWithCounts(user.uid);
     });
 
@@ -102,26 +102,16 @@ export default function Question({ navigation }) {
       unsubscribeAuth();
       if (unsubscribeCategories) unsubscribeCategories();
     };
-  }, [auth, fetchCategoriesWithCounts]);
+  }, [auth, fetchCategoriesWithCounts]));
 
-  const handleRefresh = () => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 600);
-  };
-
-  const handleSearch = (queryText) => {
-    setSearchQuery(queryText);
-
-    if (queryText === '') {
-      setFilteredCategories(categories);
-      return;
-    }
-
-    const filtered = categories.filter((item) =>
-      item.title.toLowerCase().includes(queryText.toLowerCase())
-    );
-    setFilteredCategories(filtered);
-  };
+  // Search and sort are applied on each render, so they survive live updates.
+  const filteredCategories = categories
+    .filter((item) => item.title.toLowerCase().includes(searchQuery.toLowerCase()))
+    .sort((a, b) => {
+      if (sortOption === 'Ascending Order') return a.title.localeCompare(b.title);
+      if (sortOption === 'Descending Order') return b.title.localeCompare(a.title);
+      return 0;
+    });
 
   const handleCategoryPress = (category) => {
     navigation.navigate('QuizCategory', { category });
@@ -178,53 +168,12 @@ export default function Question({ navigation }) {
     }
   };
 
-  const mergeSort = (arr, sortOrder) => {
-    if (arr.length <= 1) return arr;
-
-    const mid = Math.floor(arr.length / 2);
-    const left = mergeSort(arr.slice(0, mid), sortOrder);
-    const right = mergeSort(arr.slice(mid), sortOrder);
-    return merge(left, right, sortOrder);
-  };
-
-  const merge = (left, right, sortOrder) => {
-    const result = [];
-    let leftIndex = 0;
-    let rightIndex = 0;
-
-    while (leftIndex < left.length && rightIndex < right.length) {
-      if (
-        (sortOrder === 'Ascending Order' && left[leftIndex].title <= right[rightIndex].title) ||
-        (sortOrder === 'Descending Order' && left[leftIndex].title >= right[rightIndex].title)
-      ) {
-        result.push(left[leftIndex]);
-        leftIndex++;
-      } else {
-        result.push(right[rightIndex]);
-        rightIndex++;
-      }
-    }
-
-    return result.concat(left.slice(leftIndex)).concat(right.slice(rightIndex));
-  };
-
   const handleSort = (option) => {
-    let sortedCategories = [...filteredCategories];
-
-    if (option === 'Ascending Order' || option === 'Descending Order') {
-      sortedCategories = mergeSort(sortedCategories, option);
-    }
-
-    setFilteredCategories(sortedCategories);
     setSortOption(option);
     setSortModalVisible(false);
   };
 
-  const clearSort = () => {
-    setFilteredCategories(categories);
-    setSortOption('');
-    setSortModalVisible(false);
-  };
+  const clearSort = () => handleSort('');
 
   const openAddModal = () => {
     setDeckName('');
@@ -294,7 +243,7 @@ export default function Question({ navigation }) {
 
       <SearchBar
         value={searchQuery}
-        onChangeText={handleSearch}
+        onChangeText={setSearchQuery}
         onFilterPress={() => setSortModalVisible(true)}
       />
 
@@ -302,15 +251,17 @@ export default function Question({ navigation }) {
         {loading ? (
           <Loader style={styles.loader} />
         ) : filteredCategories.length === 0 ? (
-          <Text style={styles.emptyText}>There is no category present.</Text>
+          <EmptyState
+            icon={searchQuery ? 'search' : 'category'}
+            title={searchQuery ? 'No matching categories' : 'No categories yet'}
+            description={searchQuery ? 'Try a different search.' : 'Tap + to create your first one.'}
+          />
         ) : (
           <FlatList
             data={filteredCategories}
             renderItem={renderCategoryItem}
             keyExtractor={(item) => item.id}
             showsVerticalScrollIndicator={false}
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
             contentContainerStyle={styles.listContent}
           />
         )}

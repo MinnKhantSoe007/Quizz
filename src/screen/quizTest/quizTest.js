@@ -3,6 +3,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { styles } from "./style";
 import { Colors } from "../../theme/theme";
 import Loader from "../../components/Loader";
+import QuizProgress from "../../components/QuizProgress";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { ImageResource } from "../../resource/imageResource";
 import { TouchableRipple } from "react-native-paper";
@@ -411,8 +412,12 @@ const TimerComponent = ({ initialTime, isOptionDisabled, handleNext }) => {
   const seconds = remainingTime % 60;
 
   return (
-    <Text style={styles.timerText}>
-      {minutes}m {seconds}s remaining
-    </Text>
+    <>
+      <Text style={styles.timerText}>
+        {minutes}m {seconds}s remaining
+      </Text>
+      {/* Starts full and drains as the time runs out. */}
+      <QuizProgress value={initialTime > 0 ? remainingTime / initialTime : 0} />
+    </>
   );
 }

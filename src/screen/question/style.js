@@ -41,14 +41,6 @@ export const styles = StyleSheet.create({
     marginTop: Spacing.xxl,
   },
 
-  emptyText: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.lg,
-    color: Colors.textSecondary,
-    textAlign: 'center',
-    marginTop: Spacing.xxl,
-  },
-
 
   addModalCard: {
     padding: Spacing.lg,

@@ -6,6 +6,7 @@ import { getDocs, collection } from 'firebase/firestore';
 import { LineChart } from 'react-native-chart-kit';
 import ScreenHeader from '../../components/ScreenHeader';
 import Loader from '../../components/Loader';
+import EmptyState from '../../components/EmptyState';
 import SelectField from '../../components/SelectField';
 import { fetchAllPlayers } from '../../utils/fetchAllPlayers';
 import { Colors } from '../../theme/theme';
@@ -110,7 +111,7 @@ export default function History({ navigation, route }) {
       <ScrollView showsVerticalScrollIndicator={false}>
         {isGuest && (
           players.length === 0 && !loading ? (
-            <Text style={styles.emptyText}>There is no player here.</Text>
+            <EmptyState icon="player" title="No players yet" />
           ) : (
             <SelectField
               label="Player :"
@@ -135,7 +136,7 @@ export default function History({ navigation, route }) {
         {loading ? (
           <Loader style={styles.loader} />
         ) : history.length === 0 ? (
-          <Text style={styles.no_data_text}>There is no data</Text>
+          <EmptyState icon="history" title="No results yet" description="Scores appear after a quiz is played." />
         ) : (
           <View style={styles.card}>
             <Text style={styles.overallLabel}>Overall Percentage</Text>

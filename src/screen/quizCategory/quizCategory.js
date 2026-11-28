@@ -1,57 +1,55 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, FlatList } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
 import { collection, doc, onSnapshot, deleteDoc } from 'firebase/firestore';
 import { styles } from './style';
 import ScreenHeader from '../../components/ScreenHeader';
-import CategoryCard from '../../components/CategoryCard';
+import QuestionCard from '../../components/QuestionCard';
 import SearchBar from '../../components/SearchBar';
+import FilterChips from '../../components/FilterChips';
 import FloatingButton from '../../components/FloatingButton';
 import SortSheet from '../../components/SortSheet';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import Loader from '../../components/Loader';
+import EmptyState from '../../components/EmptyState';
 import { Colors } from '../../theme/theme';
 import { authenticateDevice } from '../../utils/localAuth';
 
 export default function QuizCategory({ navigation, route }) {
   const { category } = route.params;
   const [quizzes, setQuizzes] = useState([]);
-  const [filteredQuizzes, setFilteredQuizzes] = useState([]);
+  const [levelFilter, setLevelFilter] = useState('');
   const [loading, setLoading] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortModalVisible, setSortModalVisible] = useState(false);
   const [sortOption, setSortOption] = useState('');
-  const [refreshing, setRefreshing] = useState(false);
-  const [filteredCategories, setFilteredCategories] = useState([]);
+  const [quizToDelete, setQuizToDelete] = useState(null);
 
-  const fetchQuizzes = useCallback(() => {
+  useEffect(() => {
     setLoading(true);
-    const unsubscribe = onSnapshot(
+    return onSnapshot(
       collection(doc(firestore, "categories", category.id), 'quizzes'),
       (snapshot) => {
-        const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-        const uniqueLevels = Array.from(new Set(data.map(item => item.level)));
-        setFilteredCategories(uniqueLevels);
-        setQuizzes(data);
-        setFilteredQuizzes(data);
+        setQuizzes(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
         setLoading(false);
       }
     );
-    return unsubscribe;
   }, [category.id]);
 
-  useEffect(() => {
-    const unsubscribe = fetchQuizzes();
-    return () => unsubscribe();
-  }, [fetchQuizzes]);
+  const levels = Array.from(new Set(quizzes.map((quiz) => quiz.level)));
+  // Falls back to "All" if the selected level's last question was deleted.
+  const activeLevel = levels.includes(levelFilter) ? levelFilter : '';
 
-  const handleRefresh = () => {
-    setRefreshing(true);
-    fetchQuizzes();
-    setRefreshing(false);
-  };
+  // Level chip, search and sort apply together, and stay applied when Firestore sends new data.
+  const filteredQuizzes = quizzes
+    .filter((quiz) => !activeLevel || quiz.level === activeLevel)
+    .filter((quiz) => quiz.question.toLowerCase().includes(searchQuery.toLowerCase()))
+    .sort((a, b) => {
+      if (sortOption === 'question') return a.question.localeCompare(b.question);
+      return sortOption === 'score' ? a.score - b.score : 0;
+    });
 
   const handleDeleteCategory = async () => {
     try {
@@ -67,47 +65,32 @@ export default function QuizCategory({ navigation, route }) {
     }
   };
 
+  const handleDeleteQuiz = async () => {
+    const quiz = quizToDelete;
+    setQuizToDelete(null);
+    try {
+      if (!(await authenticateDevice('Authenticate to delete this question'))) {
+        return alert('Authentication failed. Question not deleted.');
+      }
+      await deleteDoc(doc(firestore, 'categories', category.id, 'quizzes', quiz.id));
+    } catch (error) {
+      alert('Failed to delete question. Please try again later.');
+    }
+  };
+
   const handleQuizPress = (quiz) => {
     navigation.navigate('CreateQuiz', { categoryId: category.id, quiz });
   };
 
-  const handleSearch = (query) => {
-    setSearchQuery(query);
-    if (query === "") {
-      setFilteredQuizzes(quizzes);
-    } else {
-      const filteredData = quizzes.filter((quiz) =>
-        quiz.question.toLowerCase().includes(query.toLowerCase())
-      );
-      setFilteredQuizzes(filteredData);
-    }
-  };
-
   const handleSort = (sortKey) => {
-    const sortedQuizzes = [...filteredQuizzes].sort((a, b) => {
-      if (sortKey === "question" || sortKey === "level") {
-        return a[sortKey].localeCompare(b[sortKey]);
-      }
-      return a.score - b.score;
-    });
-    setFilteredQuizzes(sortedQuizzes);
     setSortOption(sortKey);
     setSortModalVisible(false);
   };
 
-  const clearSort = () => {
-    setFilteredQuizzes(quizzes);
-    setSortOption('');
-    setSortModalVisible(false);
-  };
+  const clearSort = () => handleSort('');
 
   const renderQuizItem = ({ item }) => (
-    <CategoryCard
-      title={`Question: ${item.question}`}
-      subtitle={`Level: ${item.level}`}
-      tag={`${item.score} Marks`}
-      onPress={() => handleQuizPress(item)}
-    />
+    <QuestionCard question={item} onEdit={() => handleQuizPress(item)} onDelete={() => setQuizToDelete(item)} />
   );
 
   return (
@@ -122,24 +105,34 @@ export default function QuizCategory({ navigation, route }) {
 
       <SearchBar
         value={searchQuery}
-        onChangeText={handleSearch}
+        onChangeText={setSearchQuery}
         placeholder="Search questions..."
         onFilterPress={() => setSortModalVisible(true)}
       />
+
+      {levels.length > 1 && (
+        <FilterChips
+          options={[{ label: 'All', value: '' }, ...levels.map((level) => ({ label: level, value: level }))]}
+          value={activeLevel}
+          onSelect={setLevelFilter}
+        />
+      )}
 
       <View style={styles.listContainer}>
         {loading ? (
           <Loader style={styles.loader} />
         ) : filteredQuizzes.length === 0 ? (
-          <Text style={styles.emptyText}>There is no question present.</Text>
+          <EmptyState
+            icon={searchQuery ? 'search' : 'question'}
+            title={searchQuery ? 'No matching questions' : 'No questions yet'}
+            description={searchQuery ? 'Try a different search or level.' : 'Tap + to add the first question.'}
+          />
         ) : (
           <FlatList
             data={filteredQuizzes}
             renderItem={renderQuizItem}
             keyExtractor={(item) => item.id}
             showsVerticalScrollIndicator={false}
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
             contentContainerStyle={styles.listContent}
           />
         )}
@@ -154,7 +147,7 @@ export default function QuizCategory({ navigation, route }) {
             studentName: 'guest',
             studentUid: 'guest',
             category,
-            filteredCategories,
+            filteredCategories: levels,
           })
         }
       />
@@ -167,11 +160,19 @@ export default function QuizCategory({ navigation, route }) {
         options={[
           { label: 'Questions', value: 'question' },
           { label: 'Scores', value: 'score' },
-          { label: 'Levels', value: 'level' },
         ]}
         value={sortOption}
         onSelect={handleSort}
         onClear={clearSort}
+      />
+
+      <ConfirmDialog
+        visible={quizToDelete !== null}
+        message="This question will be permanently deleted."
+        confirmLabel="Delete"
+        destructive
+        onConfirm={handleDeleteQuiz}
+        onCancel={() => setQuizToDelete(null)}
       />
 
       <ConfirmDialog

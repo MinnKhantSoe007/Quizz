@@ -9,14 +9,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
   },
 
-  emptyText: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.md,
-    color: Colors.textSecondary,
-    textAlign: 'center',
-    marginBottom: Spacing.md,
-  },
-
   card: {
     backgroundColor: Colors.white,
     borderRadius: Radius.lg,
@@ -40,14 +32,6 @@ export const styles = StyleSheet.create({
   },
 
   loader: {
-    marginTop: Spacing.xxl,
-  },
-
-  no_data_text: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.lg,
-    color: Colors.textSecondary,
-    textAlign: 'center',
     marginTop: Spacing.xxl,
   },
 

@@ -16,12 +16,13 @@ import { getInitials } from '../utils/getInitials';
  *  onPress    {func}    – press handler
  *  style      {object}  – extra container overrides
  */
-export default function CategoryCard({ title, subtitle, tag, badge, highlighted = false, onPress, style }) {
+export default function CategoryCard({ title, subtitle, tag, badge, highlighted = false, onPress, onLongPress, style }) {
   const glow = usePulse({ enabled: highlighted });
 
   return (
     <TouchableOpacity
       onPress={onPress}
+      onLongPress={onLongPress}
       style={[styles.card, highlighted && Shadow.floating, style]}
       activeOpacity={0.75}
     >
