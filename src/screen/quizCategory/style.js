@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { Shadow, Colors, FontFamily, FontSize, Radius, Spacing } from "../../theme/theme";
+import { Colors, FontFamily, FontSize, Radius, Spacing } from "../../theme/theme";
 
 export const styles = StyleSheet.create({
   container: {
@@ -43,31 +43,5 @@ export const styles = StyleSheet.create({
     color: Colors.textSecondary,
     textAlign: 'center',
     marginTop: Spacing.xxl,
-  },
-
-  fab: {
-    position: 'absolute',
-    bottom: Spacing.xl,
-    right: Spacing.lg,
-    width: 60,
-    height: 60,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...Shadow.floating,
-  },
-
-  historyFab: {
-    position: 'absolute',
-    bottom: Spacing.xl,
-    left: Spacing.lg,
-    width: 60,
-    height: 60,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.secondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...Shadow.floating,
   },
 });

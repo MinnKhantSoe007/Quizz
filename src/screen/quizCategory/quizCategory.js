@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, FlatList, TouchableOpacity } from 'react-native';
+import { View, Text, FlatList, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
 import { collection, doc, onSnapshot, deleteDoc } from 'firebase/firestore';
 import { styles } from './style';
-import { Ionicons } from '@expo/vector-icons';
 import BackButton from '../../components/BackButton';
 import CategoryCard from '../../components/CategoryCard';
 import SearchBar from '../../components/SearchBar';
+import FloatingButton from '../../components/FloatingButton';
 import SortSheet from '../../components/SortSheet';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import Loader from '../../components/Loader';
@@ -113,13 +113,12 @@ export default function QuizCategory({ navigation, route }) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <BackButton fallbackRoute="Question" style={{ paddingHorizontal: 0 }} />
+        {/* Same width as the delete button, so the title stays centred. */}
+        <BackButton fallbackRoute="Question" style={{ paddingHorizontal: 0, width: Platform.OS === 'ios' ? 67 : 56 }} />
         <Text style={styles.headerTitle} numberOfLines={1}>
           {category.title}
         </Text>
-        <TouchableOpacity onPress={() => setDeleteModalVisible(true)} activeOpacity={0.75}>
-          <Ionicons name="trash-outline" size={24} color={Colors.error} />
-        </TouchableOpacity>
+        <FloatingButton icon="delete" side="inline" color={Colors.error} onPress={() => setDeleteModalVisible(true)} />
       </View>
 
       <SearchBar
@@ -147,8 +146,10 @@ export default function QuizCategory({ navigation, route }) {
         )}
       </View>
 
-      <TouchableOpacity
-        style={styles.historyFab}
+      <FloatingButton
+        icon="ranking"
+        side="left"
+        color={Colors.secondary}
         onPress={() =>
           navigation.navigate('History', {
             studentName: 'guest',
@@ -157,18 +158,9 @@ export default function QuizCategory({ navigation, route }) {
             filteredCategories,
           })
         }
-        activeOpacity={0.85}
-      >
-        <Ionicons name="podium-outline" size={24} color={Colors.white} />
-      </TouchableOpacity>
+      />
 
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={() => navigation.navigate('CreateQuiz', { categoryId: category.id })}
-        activeOpacity={0.85}
-      >
-        <Ionicons name="add" size={28} color={Colors.white} />
-      </TouchableOpacity>
+      <FloatingButton icon="add" onPress={() => navigation.navigate('CreateQuiz', { categoryId: category.id })} />
 
       <SortSheet
         visible={sortModalVisible}

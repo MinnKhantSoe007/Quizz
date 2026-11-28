@@ -33,7 +33,7 @@ export const styles = StyleSheet.create({
   },
   removeOption: {
     height: 52,
-    paddingLeft: Spacing.md,
+    paddingLeft: Spacing.sm,
     justifyContent: 'center',
   },
   addOption: {
@@ -49,10 +49,7 @@ export const styles = StyleSheet.create({
     color: Colors.textPrimary,
     marginLeft: Spacing.sm,
   },
-  radioRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
+  segmented: {
     marginBottom: Spacing.md,
   },
   timeRow: {

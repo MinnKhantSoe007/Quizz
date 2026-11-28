@@ -11,8 +11,9 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import DateTimeField from '../../components/DateTimeField';
 import DateTimePickerModal from '../../components/DateTimePickerModal';
 import InputField from '../../components/InputField';
+import RemoveButton from '../../components/RemoveButton';
 import Loader from '../../components/Loader';
-import RadioOption from '../../components/RadioOption';
+import SegmentedControl from '@expo/ui/community/segmented-control';
 import SelectField from '../../components/SelectField';
 import Toast from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
@@ -197,9 +198,9 @@ export default function CreateQuiz({ route, navigation }) {
               onChangeText={(text) => setOptionAt(index, text)}
             />
             {options.length > MIN_OPTIONS && (
-              <TouchableOpacity style={styles.removeOption} onPress={() => removeOption(index)} hitSlop={8}>
-                <Ionicons name="trash-outline" size={22} color={Colors.error} />
-              </TouchableOpacity>
+              <View style={styles.removeOption}>
+                <RemoveButton onPress={() => removeOption(index)} />
+              </View>
             )}
           </View>
         ))}
@@ -209,16 +210,16 @@ export default function CreateQuiz({ route, navigation }) {
         </TouchableOpacity>
 
         <Text style={styles.label}>Correct Option :</Text>
-        <View style={styles.radioRow}>
-          {options.map((_, index) => (
-            <RadioOption
-              key={index}
-              label={`Option ${index + 1}`}
-              active={correctIndex === index}
-              onPress={() => setCorrectIndex(index)}
-            />
-          ))}
-        </View>
+        <SegmentedControl
+          // Remount when the count changes: Android otherwise keeps the old rounded end on a middle segment.
+          key={options.length}
+          style={styles.segmented}
+          tintColor={Colors.primaryHighlight}
+          // Short labels once there are too many segments to fit "Option N".
+          values={options.map((_, index) => (options.length > 3 ? `${index + 1}` : `Option ${index + 1}`))}
+          selectedIndex={correctIndex}
+          onChange={({ nativeEvent }) => setCorrectIndex(nativeEvent.selectedSegmentIndex)}
+        />
 
         <InputField label="Reason :" placeholder="Enter Reason" value={reason} onChangeText={setReason} />
 
@@ -230,10 +231,15 @@ export default function CreateQuiz({ route, navigation }) {
           keyboardType="number-pad"
         />
 
-        <View style={styles.radioRow}>
-          <RadioOption label="Create New Level" active={!isExisting} onPress={() => chooseLevelMode(LEVEL_MODE.NEW)} />
-          <RadioOption label="Add to existing level" active={isExisting} onPress={() => chooseLevelMode(LEVEL_MODE.EXISTING)} />
-        </View>
+        <SegmentedControl
+          style={styles.segmented}
+          tintColor={Colors.primaryHighlight}
+          values={['New Level', 'Existing Level']}
+          selectedIndex={isExisting ? 1 : 0}
+          onChange={({ nativeEvent }) =>
+            chooseLevelMode(nativeEvent.selectedSegmentIndex === 1 ? LEVEL_MODE.EXISTING : LEVEL_MODE.NEW)
+          }
+        />
 
         {isExisting ? (
           <SelectField

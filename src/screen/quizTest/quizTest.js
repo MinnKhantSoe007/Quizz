@@ -12,6 +12,7 @@ import { Music } from "../../resource/music";
 import { FIREBASE_FIRESTORE as firestore } from "../../../firebaseConfig";
 import { collection, query, where, onSnapshot, doc, addDoc } from "firebase/firestore";
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { parseDateTime } from '../../utils/format';
 
 
 export default function QuizTest({ navigation, route }) {
@@ -136,27 +137,6 @@ export default function QuizTest({ navigation, route }) {
     setCurrentOptionSelected((prevSelected) => ({ ...prevSelected, [questionId]: selectedOption }));
   });
 
-  useEffect(() => {
-    const checkEndTime = () => {
-      const endTime = questions.length > 0 ? questions[0].endTime : null; // Assuming endTime is the same for all questions
-
-      if (endTime && new Date().toLocaleString() >= endTime) {
-        if (!quizEnded) {
-          endQuiz();
-        }
-      }
-    };
-
-    const timer = setInterval(() => {
-      if (!quizEnded) {
-        checkEndTime();
-      }
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [questions, quizEnded]);
-
-
   const endQuiz = useCallback(async () => {
     if (quizEnded) return; // Ensure endQuiz is only called once
 
@@ -204,6 +184,18 @@ export default function QuizTest({ navigation, route }) {
       console.error('Error adding history data:', error);
     }
   }, [questions, currentOptionSelected, quizEnded, category.name, difficultyLevel]);
+
+  useEffect(() => {
+    // Assuming endTime is the same for all questions
+    const endTime = parseDateTime(questions[0]?.endTime);
+    if (!endTime || quizEnded) return;
+
+    const timer = setInterval(() => {
+      if (new Date() >= endTime) endQuiz();
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [questions, quizEnded, endQuiz]); // endQuiz changes with the answers, so it never scores stale ones
 
   const goHome = () => {
     setScoreModal(false);

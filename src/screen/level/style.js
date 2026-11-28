@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { Shadow, Colors, FontFamily, FontSize, Radius, Spacing } from "../../theme/theme";
+import { Colors, FontFamily, FontSize, Radius, Spacing } from "../../theme/theme";
 
 export const styles = StyleSheet.create({
   container: {
@@ -12,6 +12,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: 56, // fits the absolutely positioned glass back button
     marginTop: Spacing.sm,
     marginBottom: Spacing.lg,
   },
@@ -41,18 +42,5 @@ export const styles = StyleSheet.create({
     color: Colors.textSecondary,
     textAlign: 'center',
     marginTop: Spacing.xxl,
-  },
-
-  historyFab: {
-    position: 'absolute',
-    bottom: Spacing.xl,
-    left: Spacing.lg,
-    width: 60,
-    height: 60,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.secondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...Shadow.floating,
   },
 });

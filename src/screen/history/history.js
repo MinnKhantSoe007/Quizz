@@ -4,9 +4,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
 import { getDocs, collection } from 'firebase/firestore';
 import { LineChart } from 'react-native-chart-kit';
-import { Picker } from '@expo/ui/community/picker';
 import BackButton from '../../components/BackButton';
 import Loader from '../../components/Loader';
+import SelectField from '../../components/SelectField';
 import { fetchAllPlayers } from '../../utils/fetchAllPlayers';
 import { Colors } from '../../theme/theme';
 import { styles } from './style';
@@ -108,7 +108,7 @@ export default function History({ navigation, route }) {
       <View style={styles.header}>
         <BackButton style={{ paddingHorizontal: 0 }} />
         <Text style={styles.headerTitle} numberOfLines={1}>
-          History for {category?.title}
+          {category?.title}
         </Text>
       </View>
 
@@ -117,32 +117,24 @@ export default function History({ navigation, route }) {
           players.length === 0 && !loading ? (
             <Text style={styles.emptyText}>There is no player here.</Text>
           ) : (
-            <View style={styles.selectWrapper}>
-              <Picker
-                selectedValue={selectedPlayer?.id}
-                onValueChange={(id) => setSelectedPlayer(players.find((p) => p.id === id))}
-                style={styles.select}
-              >
-                {players.map((player) => (
-                  <Picker.Item key={player.id} label={player.name} value={player.id} />
-                ))}
-              </Picker>
-            </View>
+            <SelectField
+              label="Player :"
+              value={selectedPlayer?.id}
+              onChange={(id) => setSelectedPlayer(players.find((p) => p.id === id))}
+              items={players.map((player) => ({ label: player.name, value: player.id }))}
+            />
           )
         )}
 
         {(!isGuest || selectedPlayer) && (
-          <View style={styles.selectWrapper}>
-            <Picker
-              selectedValue={selectedLevel}
-              onValueChange={setSelectedLevel}
-              style={styles.select}
-            >
-              {levels.map((level) => (
-                <Picker.Item key={level} label={level} value={level} />
-              ))}
-            </Picker>
-          </View>
+          <SelectField
+            label="Level :"
+            value={selectedLevel ?? ''}
+            onChange={setSelectedLevel}
+            placeholder={levels.length ? undefined : 'No levels'}
+            disabled={!levels.length}
+            items={levels.map((level) => ({ label: level, value: level }))}
+          />
         )}
 
         {loading ? (

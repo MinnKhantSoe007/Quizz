@@ -25,19 +25,6 @@ export const styles = StyleSheet.create({
     marginHorizontal: Spacing.sm,
   },
 
-  selectWrapper: {
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.md,
-    marginBottom: Spacing.md,
-    overflow: 'hidden',
-  },
-
-  select: {
-    color: Colors.textPrimary,
-    width: '100%', // Android's dropdown field wraps to content width unless told to fill
-  },
-
   emptyText: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.md,

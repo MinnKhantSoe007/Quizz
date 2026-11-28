@@ -1,7 +1,8 @@
 import React from 'react';
-import { View, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TextInput, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, FontFamily, FontSize, Radius, Spacing } from '../theme/theme';
+import FilterButton from './FilterButton';
 
 /**
  * SearchBar — shared search input + filter button row used by question,
@@ -27,9 +28,7 @@ export default function SearchBar({ value, onChangeText, placeholder = 'Search C
         />
       </View>
 
-      <TouchableOpacity style={styles.filterButton} onPress={onFilterPress} activeOpacity={0.75}>
-        <Ionicons name="options-outline" size={22} color={Colors.white} />
-      </TouchableOpacity>
+      <FilterButton onPress={onFilterPress} />
     </View>
   );
 }
@@ -63,14 +62,5 @@ const styles = StyleSheet.create({
     fontSize: FontSize.md,
     color: Colors.textPrimary,
     height: '100%',
-  },
-
-  filterButton: {
-    width: 48,
-    height: 48,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

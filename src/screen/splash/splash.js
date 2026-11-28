@@ -1,4 +1,5 @@
-import { Image, View, ActivityIndicator } from "react-native";
+import { Image, View } from "react-native";
+import Loader from "../../components/Loader";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { onAuthStateChanged } from "firebase/auth";
@@ -58,7 +59,7 @@ export default function Splash({ navigation }) {
         <Image source={ImageResource.logo.splash_logo} style={styles.img} />
       </View>
 
-      <ActivityIndicator size={60} color='#6930c3' style={styles.activity} />
+      <Loader size={60} style={styles.activity} />
 
     </SafeAreaView>
   )

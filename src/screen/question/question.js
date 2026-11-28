@@ -8,7 +8,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons, AntDesign } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { getAuth, onAuthStateChanged, signOut, deleteUser } from 'firebase/auth';
 import {
   collection,
@@ -23,6 +23,7 @@ import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
 import AppButton from '../../components/AppButton';
 import InputField from '../../components/InputField';
 import CategoryCard from '../../components/CategoryCard';
+import FloatingButton from '../../components/FloatingButton';
 import SortSheet from '../../components/SortSheet';
 import SearchBar from '../../components/SearchBar';
 import Loader from '../../components/Loader';
@@ -316,13 +317,7 @@ export default function Question({ navigation }) {
         )}
       </View>
 
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={openAddModal}
-        activeOpacity={0.85}
-      >
-        <AntDesign name="plus" size={28} color={Colors.white} />
-      </TouchableOpacity>
+      <FloatingButton icon="add" onPress={openAddModal} />
 
       <SortSheet
         visible={sortModalVisible}

@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { Shadow, Colors, FontFamily, FontSize, Radius, Spacing } from "../../theme/theme";
+import { Colors, FontFamily, FontSize, Radius, Spacing } from "../../theme/theme";
 
 export const styles = StyleSheet.create({
   container: {
@@ -37,19 +37,6 @@ export const styles = StyleSheet.create({
     paddingBottom: Spacing.xxl,
   },
 
-  fab: {
-    position: 'absolute',
-    bottom: Spacing.xl,
-    right: Spacing.lg,
-    width: 60,
-    height: 60,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...Shadow.floating,
-  },
-
   loader: {
     marginTop: Spacing.xxl,
   },
@@ -63,7 +50,6 @@ export const styles = StyleSheet.create({
   },
 
 
-
   addModalCard: {
     padding: Spacing.lg,
   },
@@ -75,8 +61,6 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: Spacing.lg,
   },
-
-
 
 
 

@@ -1,8 +1,15 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Host, Button, Icon } from '@expo/ui';
+import { buttonStyle, buttonBorderShape, controlSize } from '@expo/ui/swift-ui/modifiers';
 import { Colors, Spacing } from '../theme/theme';
+
+// Liquid Glass needs iOS 26+; older iOS and Android keep the plain button.
+const GLASS_MODIFIERS =
+  Platform.OS === 'ios' && parseInt(Platform.Version, 10) >= 26
+    ? [buttonStyle('glass'), buttonBorderShape('circle'), controlSize('large')]
+    : undefined;
 
 /**
  * BackButton — shared back navigation control for all screens (native button:
@@ -13,14 +20,14 @@ import { Colors, Spacing } from '../theme/theme';
  *  disabled       {bool}    – disables press & dims appearance
  *  fallbackRoute  {string}  – screen name when goBack is unavailable
  *  style          {object}  – extra container overrides
- *  iconSize       {number}  – chevron icon size (default: 28)
+ *  iconSize       {number}  – chevron icon size (default: 22 on glass, otherwise 28)
  */
 export default function BackButton({
   onPress,
   disabled = false,
   fallbackRoute,
   style,
-  iconSize = 28,
+  iconSize = GLASS_MODIFIERS ? 22 : 28,
 }) {
   const navigation = useNavigation();
 
@@ -43,7 +50,12 @@ export default function BackButton({
   return (
     <View style={[styles.button, disabled && styles.disabled, style]}>
       <Host matchContents>
-        <Button variant="text" onPress={handlePress} disabled={disabled}>
+        <Button
+          variant="text"
+          modifiers={GLASS_MODIFIERS}
+          onPress={handlePress}
+          disabled={disabled}
+        >
           <Icon
             name={{ ios: 'chevron.left', android: require('../../assets/icons/chevron_left.xml') }}
             size={iconSize}
