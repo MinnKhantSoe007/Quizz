@@ -9,42 +9,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
   },
 
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: Spacing.sm,
-    marginBottom: Spacing.lg,
-  },
-
-  headerTitle: {
-    flex: 1,
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.xl,
-    color: Colors.primary,
-    textAlign: 'center',
-    marginHorizontal: Spacing.sm,
-  },
-
-  selectWrapper: {
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.md,
-    marginBottom: Spacing.md,
-    overflow: 'hidden',
-  },
-
-  select: {
-    color: Colors.textPrimary,
-  },
-
-  emptyText: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.md,
-    color: Colors.textSecondary,
-    textAlign: 'center',
-    marginBottom: Spacing.md,
-  },
-
   card: {
     backgroundColor: Colors.white,
     borderRadius: Radius.lg,
@@ -68,14 +32,6 @@ export const styles = StyleSheet.create({
   },
 
   loader: {
-    marginTop: Spacing.xxl,
-  },
-
-  no_data_text: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.lg,
-    color: Colors.textSecondary,
-    textAlign: 'center',
     marginTop: Spacing.xxl,
   },
 
