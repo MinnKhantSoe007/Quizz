@@ -1,4 +1,5 @@
-import { Image, View } from "react-native";
+import { Image, Animated } from "react-native";
+import { useEntrance } from "../../animations";
 import Loader from "../../components/Loader";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -20,9 +21,15 @@ const restoredUser = () =>
     });
   });
 
+// Long enough for the logo's entrance to be seen when the session restores instantly.
+const MIN_SPLASH_MS = 900;
+
 export default function Splash({ navigation }) {
+  // Parts: logo, then spinner.
+  const entrance = useEntrance(2, { stagger: 250 });
 
   useEffect(() => {
+    const shown = new Promise((resolve) => setTimeout(resolve, MIN_SPLASH_MS));
     const enter = async () => {
       const [role, user] = await Promise.all([recallRole(), restoredUser()]);
       if (!user || !role) return "Home";
@@ -44,6 +51,10 @@ export default function Splash({ navigation }) {
     // Any failure (offline, cancelled prompt) falls back to Home; the stored session stays for next launch.
     enter()
       .catch(() => "Home")
+      .then(async (screen) => {
+        await shown;
+        return screen;
+      })
       .then((screen) =>
         navigation.reset({
           index: screen === "Home" ? 0 : 1,
@@ -55,11 +66,13 @@ export default function Splash({ navigation }) {
   return (
     <SafeAreaView style={styles.container}>
 
-      <View style={styles.img_container}>
+      <Animated.View style={[styles.img_container, entrance.zoom(0, 0.5)]}>
         <Image source={ImageResource.logo.splash_logo} style={styles.img} />
-      </View>
+      </Animated.View>
 
-      <Loader size={60} style={styles.activity} />
+      <Animated.View style={entrance.slideUp(1)}>
+        <Loader size={60} style={styles.activity} />
+      </Animated.View>
 
     </SafeAreaView>
   )

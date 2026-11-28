@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+import { Animated, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../theme/theme';
 import { emptyStyles } from './emptyStyles';
+import { useEntrance } from '../animations';
 
 const ICONS = {
   category: 'grid-outline',
@@ -15,11 +16,13 @@ const ICONS = {
 
 /** EmptyState — Compose has no empty-screen component, so this is a plain view. iOS uses EmptyState.ios.js. */
 export default function EmptyState({ icon, title, description }) {
+  const entrance = useEntrance(1);
+
   return (
-    <View style={emptyStyles.container}>
+    <Animated.View style={[emptyStyles.container, entrance.slideUp(0, 16)]}>
       <Ionicons name={ICONS[icon]} size={56} color={Colors.textPlaceholder} />
       <Text style={emptyStyles.title}>{title}</Text>
       {description ? <Text style={emptyStyles.description}>{description}</Text> : null}
-    </View>
+    </Animated.View>
   );
 }

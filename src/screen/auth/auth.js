@@ -1,14 +1,12 @@
 import React, { useState } from 'react';
-import {
+import { Animated,
   Text,
   View,
   Image,
-  KeyboardAvoidingView,
-  ScrollView,
   StyleSheet,
-  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '../../../firebaseConfig';
 import { rememberRole } from '../../utils/session';
@@ -22,6 +20,7 @@ import { useToast } from '../../hooks/useToast';
 import { Colors, FontFamily, FontSize, Spacing } from '../../theme/theme';
 import { DIMENSIONS } from '../../utils/constant';
 import { styles } from './authStyle';
+import { useEntrance, useShake } from '../../animations';
 
 export default function Auth({ navigation }) {
   const [email, setEmail] = useState('');
@@ -29,6 +28,9 @@ export default function Auth({ navigation }) {
   const [secureCode, setSecureCode] = useState('');
   const [loading, setLoading] = useState(false);
   const { toastMessage, showToast } = useToast();
+  const shaker = useShake();
+  // Parts: logo, title, form.
+  const entrance = useEntrance(3);
 
   const login = async () => {
     if (!!secureCode && !!email && !!password) {
@@ -53,6 +55,7 @@ export default function Auth({ navigation }) {
           await grantRole(response.user.uid, 'quizzer', secureCode);
         } catch (error) {
           await signOut(auth);
+          if (isWrongCode(error)) shaker.shake('code');
           showToast(isWrongCode(error) ? 'Incorrect secure code.' : error.message);
           return;
         }
@@ -64,10 +67,12 @@ export default function Auth({ navigation }) {
       await signInQuizzer()
         .catch((error) => {
           console.log(error);
+          if (error.code?.startsWith('auth/')) shaker.shake('email', 'password');
           showToast(error.message);
         })
         .finally(() => setLoading(false));
     } else {
+      shaker.shake(...[!email && 'email', !password && 'password', !secureCode && 'code'].filter(Boolean));
       showToast('Please enter all fields correctly.');
     }
   };
@@ -75,51 +80,63 @@ export default function Auth({ navigation }) {
   return (
     <SafeAreaView style={styles.container}>
       <BackButton disabled={loading} fallbackRoute="Home" />
-      <ScrollView
+      <KeyboardAwareScrollView
+        enableOnAndroid
+        extraScrollHeight={Spacing.xxl * 2}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.logoWrapper}>
-          <Image
-            source={ImageResource.logo.icon_logo}
-            style={styles.logo}
-            resizeMode="contain"
-          />
-        </View>
+        <Animated.View style={entrance.zoom(0)}>
+          <View style={styles.logoWrapper}>
+            <Image
+              source={ImageResource.logo.icon_logo}
+              style={styles.logo}
+              resizeMode="contain"
+            />
+          </View>
+        </Animated.View>
 
-        <Text style={styles.title}>Log in to quizzer account</Text>
+        <Animated.View style={entrance.slideUp(1)}>
+          <Text style={styles.title}>Log in to quizzer account</Text>
+        </Animated.View>
 
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <InputField
-            label="Email"
-            placeholder="Contact@gmail.com"
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-          />
+        <Animated.View style={entrance.slideUp(2)}>
+          <Animated.View style={shaker.style('email')}>
+            <InputField
+              label="Email"
+              placeholder="Contact@gmail.com"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+            />
+          </Animated.View>
 
-          <InputField
-            label="Password"
-            placeholder="*****************"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoCapitalize="none"
-            autoComplete="password"
-            textContentType="password"
-          />
+          <Animated.View style={shaker.style('password')}>
+            <InputField
+              label="Password"
+              placeholder="*****************"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete="password"
+              textContentType="password"
+            />
+          </Animated.View>
 
-          <InputField
-            label="Secure Code"
-            placeholder="Enter secure code"
-            value={secureCode}
-            onChangeText={setSecureCode}
-            secureTextEntry
-            autoCapitalize="none"
-          />
+          <Animated.View style={shaker.style('code')}>
+            <InputField
+              label="Secure Code"
+              placeholder="Enter secure code"
+              value={secureCode}
+              onChangeText={setSecureCode}
+              secureTextEntry
+              autoCapitalize="none"
+            />
+          </Animated.View>
 
           <AppButton label="Log In" onPress={login} variant="filled" loading={loading} />
 
@@ -135,8 +152,8 @@ export default function Auth({ navigation }) {
             variant="outline"
             disabled={loading}
           />
-        </KeyboardAvoidingView>
-      </ScrollView>
+        </Animated.View>
+      </KeyboardAwareScrollView>
 
       <Toast message={toastMessage} />
     </SafeAreaView>

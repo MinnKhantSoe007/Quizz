@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import {
+import { Animated,
   View,
   Text,
   FlatList,
@@ -38,6 +38,7 @@ import { Colors } from '../../theme/theme';
 import { forgetRole } from '../../utils/session';
 import { authenticateDevice } from '../../utils/localAuth';
 import { styles } from './style';
+import { useShake } from '../../animations';
 
 export default function Question({ navigation }) {
   const [categories, setCategories] = useState([]);
@@ -53,6 +54,7 @@ export default function Question({ navigation }) {
   const [signOutModalVisible, setSignOutModalVisible] = useState(false);
   const auth = getAuth();
   const { toastMessage, showToast } = useToast();
+  const shaker = useShake();
 
   const fetchCategoriesWithCounts = useCallback((userId) => {
     const categoriesQuery = query(
@@ -189,6 +191,7 @@ export default function Question({ navigation }) {
     const title = deckName.trim();
 
     if (!title) {
+      shaker.shake('category');
       showToast('Please enter a category name.');
       return;
     }
@@ -289,12 +292,14 @@ export default function Question({ navigation }) {
         <BottomSheetView style={styles.addModalCard}>
           <Text style={styles.addModalTitle}>Add Categories</Text>
 
-          <InputField
-            label="Custom Category"
-            placeholder="Enter your custom name"
-            value={deckName}
-            onChangeText={setDeckName}
-          />
+          <Animated.View style={shaker.style('category')}>
+            <InputField
+              label="Custom Category"
+              placeholder="Enter your custom name"
+              value={deckName}
+              onChangeText={setDeckName}
+            />
+          </Animated.View>
 
           <AppButton
             label="Create"

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Text, View, Modal } from 'react-native';
+import { Animated, Text, View, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendEmailVerification, signOut } from 'firebase/auth';
 import { collection, addDoc, doc, setDoc } from 'firebase/firestore';
@@ -15,6 +15,7 @@ import { useToast } from '../../hooks/useToast';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { grantRole, hasRole, isWrongCode, verifyQuizzerCode } from '../../utils/roles';
 import { styles } from './style';
+import { useEntrance, useShake } from '../../animations';
 
 export default function CreateAccount({ navigation, route }) {
   const isPlayer = route.params?.role === 'player';
@@ -28,14 +29,26 @@ export default function CreateAccount({ navigation, route }) {
   const [accModal, setAccModal] = useState(false);
   const { uri: profilePicture, pickImage } = useImagePicker();
   const { toastMessage, showToast } = useToast();
+  const shaker = useShake();
+  // Parts: avatar and title, fields, button.
+  const entrance = useEntrance(3);
 
   const createAccount = async () => {
     if (!name.trim() || !email.trim() || !password.trim() || (!isPlayer && !secureCode)) {
+      shaker.shake(
+        ...[
+          !name.trim() && 'name',
+          !email.trim() && 'email',
+          !password.trim() && 'password',
+          !isPlayer && !secureCode && 'code',
+        ].filter(Boolean)
+      );
       showToast('Please fill in all required fields.');
       return;
     }
 
     if (password !== confirmPassword) {
+      shaker.shake('password', 'confirm');
       showToast('Passwords do not match.');
       return;
     }
@@ -43,6 +56,7 @@ export default function CreateAccount({ navigation, route }) {
     setLoading(true);
     const register = async () => {
       if (!isPlayer && !(await verifyQuizzerCode(secureCode))) {
+        shaker.shake('code');
         showToast('Incorrect secure code.');
         return;
       }
@@ -62,6 +76,7 @@ export default function CreateAccount({ navigation, route }) {
           user = (await signInWithEmailAndPassword(auth, email, password)).user;
         } catch (signInError) {
           const wrongPassword = ['auth/invalid-credential', 'auth/wrong-password'].includes(signInError.code);
+          if (wrongPassword) shaker.shake('password', 'confirm');
           showToast(
             wrongPassword
               ? 'This email already has an account, and that password is wrong. Use its existing password (or reset it from the login screen).'
@@ -108,6 +123,9 @@ export default function CreateAccount({ navigation, route }) {
       .catch(async (error) => {
         // The auth user may exist without a role; retrying with the same email resumes from here.
         await signOut(auth).catch(() => {});
+        if (isWrongCode(error)) shaker.shake('code');
+        else if (error.code === 'auth/invalid-email') shaker.shake('email');
+        else if (error.code === 'auth/weak-password') shaker.shake('password', 'confirm');
         showToast(isWrongCode(error) ? 'Incorrect secure code.' : error.message);
       })
       .finally(() => setLoading(false));
@@ -122,69 +140,85 @@ export default function CreateAccount({ navigation, route }) {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.avatarSection}>
-          <AvatarPicker uri={profilePicture} onPress={pickImage} disabled={loading} />
-          <Text style={styles.title}>Create {isPlayer ? 'Player' : 'Quizzer'} Account</Text>
-        </View>
+        <Animated.View style={entrance.zoom(0)}>
+          <View style={styles.avatarSection}>
+            <AvatarPicker uri={profilePicture} onPress={pickImage} disabled={loading} />
+            <Text style={styles.title}>Create {isPlayer ? 'Player' : 'Quizzer'} Account</Text>
+          </View>
+        </Animated.View>
 
-        <InputField
-          label="Full Name"
-          placeholder="Enter your full name"
-          value={name}
-          onChangeText={setName}
-          autoCapitalize="words"
-        />
+        <Animated.View style={entrance.slideUp(1)}>
+          <Animated.View style={shaker.style('name')}>
+            <InputField
+              label="Full Name"
+              placeholder="Enter your full name"
+              value={name}
+              onChangeText={setName}
+              autoCapitalize="words"
+            />
+          </Animated.View>
 
-        <InputField
-          label="Email"
-          placeholder="Contact@gmail.com"
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoComplete="email"
-        />
+          <Animated.View style={shaker.style('email')}>
+            <InputField
+              label="Email"
+              placeholder="Contact@gmail.com"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+            />
+          </Animated.View>
 
-        <InputField
-          label="Password"
-          placeholder="*****************"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          autoCapitalize="none"
-          autoComplete="new-password"
-          textContentType="newPassword"
-        />
+          <Animated.View style={shaker.style('password')}>
+            <InputField
+              label="Password"
+              placeholder="*****************"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete="new-password"
+              textContentType="newPassword"
+            />
+          </Animated.View>
 
-        <InputField
-          label="Confirm Password"
-          placeholder="*****************"
-          value={confirmPassword}
-          onChangeText={setConfirmPassword}
-          secureTextEntry
-          autoCapitalize="none"
-          autoComplete="new-password"
-          textContentType="newPassword"
-        />
+          <Animated.View style={shaker.style('confirm')}>
+            <InputField
+              label="Confirm Password"
+              placeholder="*****************"
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete="new-password"
+              textContentType="newPassword"
+            />
+          </Animated.View>
 
-        {!isPlayer && (
-          <InputField
-            label="Secure Code"
-            placeholder="Enter secure code"
-            value={secureCode}
-            onChangeText={setSecureCode}
-            secureTextEntry
-            autoCapitalize="none"
+          {!isPlayer && (
+            <Animated.View style={shaker.style('code')}>
+              <InputField
+                label="Secure Code"
+                placeholder="Enter secure code"
+                value={secureCode}
+                onChangeText={setSecureCode}
+                secureTextEntry
+                autoCapitalize="none"
+              />
+            </Animated.View>
+          )}
+        </Animated.View>
+
+        <Animated.View style={entrance.slideUp(2)}>
+          <AppButton
+            label="Create"
+            onPress={createAccount}
+            variant="filled"
+            loading={loading}
+            style={styles.createButton}
           />
-        )}
-
-        <AppButton
-          label="Create"
-          onPress={createAccount}
-          variant="filled"
-          loading={loading}
-          style={styles.createButton}
-        />
+        </Animated.View>
       </KeyboardAwareScrollView>
 
       <Modal animationType="fade" transparent visible={accModal}>

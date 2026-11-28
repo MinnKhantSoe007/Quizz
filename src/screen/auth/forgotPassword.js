@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Text, View, Image, ScrollView } from "react-native";
+import { Text, View, Image, ScrollView, Animated } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { sendPasswordResetEmail } from "firebase/auth";
 import { FIREBASE_AUTH as auth } from "../../../firebaseConfig";
@@ -10,14 +10,19 @@ import Toast from "../../components/Toast";
 import { ImageResource } from "../../resource/imageResource";
 import { useToast } from "../../hooks/useToast";
 import { styles } from "../updateAccount/updateStudentAccountStyle";
+import { useShake } from '../../animations';
 
 export default function ForgotPassword({ navigation }) {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const { toastMessage, showToast } = useToast();
+  const shaker = useShake();
 
   const sendReset = async () => {
-    if (!email.trim()) return showToast("Please enter your email.");
+    if (!email.trim()) {
+      shaker.shake("email");
+      return showToast("Please enter your email.");
+    }
 
     setLoading(true);
     try {
@@ -25,6 +30,7 @@ export default function ForgotPassword({ navigation }) {
       showToast("Reset link sent. Check your email.");
       setTimeout(() => navigation.goBack(), 1500);
     } catch (error) {
+      shaker.shake("email");
       showToast(
         error.code === "auth/user-not-found"
           ? "No account with that email."
@@ -46,15 +52,17 @@ export default function ForgotPassword({ navigation }) {
         </View>
 
         <Text style={styles.title}>Forgot your password?</Text>
-        <InputField
-          label="Email"
-          placeholder="Contact@gmail.com"
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoComplete="email"
-        />
+        <Animated.View style={shaker.style('email')}>
+          <InputField
+            label="Email"
+            placeholder="Contact@gmail.com"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+          />
+        </Animated.View>
         <AppButton
           label="Send Reset Link"
           onPress={sendReset}

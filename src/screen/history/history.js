@@ -50,11 +50,10 @@ export default function History({ navigation, route }) {
       const querySnapshot = await getDocs(collection(firestore, 'history'));
       const historyData = querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
 
-      const nameToFilter = isGuest ? selectedPlayer.name : studentName;
       const uidToFilter = isGuest ? selectedPlayer.id : studentUid;
 
       const filteredData = historyData.filter((item) =>
-        item.studentName === nameToFilter &&
+        // Matched by account ID only: older results keep the name used before a rename.
         item.studentUid === uidToFilter &&
         item.categoryName === category?.title &&
         item.difficultyLevel === selectedLevel

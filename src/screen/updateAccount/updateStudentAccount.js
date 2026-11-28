@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import {
+import { Animated,
   Text,
   View,
   Image,
@@ -18,6 +18,7 @@ import Toast from '../../components/Toast';
 import { ImageResource } from '../../resource/imageResource';
 import { useToast } from '../../hooks/useToast';
 import { styles } from './updateStudentAccountStyle';
+import { useShake } from '../../animations';
 
 export default function UpdateStudentAccount({ navigation }) {
   const [currentPassword, setCurrentPassword] = useState('');
@@ -25,12 +26,17 @@ export default function UpdateStudentAccount({ navigation }) {
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [updating, setUpdating] = useState(false);
   const { toastMessage, showToast } = useToast();
+  const shaker = useShake();
 
   const updateAccount = async () => {
     if (!currentPassword || !newPassword || !confirmNewPassword) {
+      shaker.shake(
+        ...[!currentPassword && 'current', !newPassword && 'new', !confirmNewPassword && 'confirm'].filter(Boolean)
+      );
       return showToast('Fields cannot be empty');
     }
     if (newPassword !== confirmNewPassword) {
+      shaker.shake('new', 'confirm');
       return showToast('New passwords do not match');
     }
 
@@ -41,6 +47,7 @@ export default function UpdateStudentAccount({ navigation }) {
       await updatePassword(user, newPassword);
       Alert.alert('Success', 'Password updated', [{ text: 'OK', onPress: () => navigation.goBack() }]);
     } catch (error) {
+      if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password') shaker.shake('current');
       showToast(
         error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password'
           ? 'Current password is incorrect'
@@ -66,38 +73,44 @@ export default function UpdateStudentAccount({ navigation }) {
         <Text style={styles.title}>Reset your password</Text>
 
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-              <InputField
-                label="Current Password"
-                placeholder="*****************"
-                value={currentPassword}
-                onChangeText={setCurrentPassword}
-                secureTextEntry
-                autoCapitalize="none"
-                autoComplete="password"
-                textContentType="password"
-              />
+              <Animated.View style={shaker.style('current')}>
+                <InputField
+                  label="Current Password"
+                  placeholder="*****************"
+                  value={currentPassword}
+                  onChangeText={setCurrentPassword}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoComplete="password"
+                  textContentType="password"
+                />
+              </Animated.View>
 
-              <InputField
-                label="New Password"
-                placeholder="*****************"
-                value={newPassword}
-                onChangeText={setNewPassword}
-                secureTextEntry
-                autoCapitalize="none"
-                autoComplete="new-password"
-                textContentType="newPassword"
-              />
+              <Animated.View style={shaker.style('new')}>
+                <InputField
+                  label="New Password"
+                  placeholder="*****************"
+                  value={newPassword}
+                  onChangeText={setNewPassword}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoComplete="new-password"
+                  textContentType="newPassword"
+                />
+              </Animated.View>
 
-              <InputField
-                label="Confirm New Password"
-                placeholder="*****************"
-                value={confirmNewPassword}
-                onChangeText={setConfirmNewPassword}
-                secureTextEntry
-                autoCapitalize="none"
-                autoComplete="new-password"
-                textContentType="newPassword"
-              />
+              <Animated.View style={shaker.style('confirm')}>
+                <InputField
+                  label="Confirm New Password"
+                  placeholder="*****************"
+                  value={confirmNewPassword}
+                  onChangeText={setConfirmNewPassword}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoComplete="new-password"
+                  textContentType="newPassword"
+                />
+              </Animated.View>
 
               <AppButton
                 label="Confirm"

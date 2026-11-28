@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, Animated, StyleSheet } from 'react-native';
 import { Shadow, Colors, FontFamily, FontSize, Radius, Spacing } from '../theme/theme';
-import { usePulse } from '../hooks/usePulse';
+import { usePulse } from '../animations';
 import { getInitials } from '../utils/getInitials';
 
 /**

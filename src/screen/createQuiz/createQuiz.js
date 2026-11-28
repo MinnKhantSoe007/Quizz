@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { Animated, View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { collection, addDoc, updateDoc, deleteDoc, onSnapshot, doc } from 'firebase/firestore';
@@ -30,6 +30,8 @@ const toOptionSlots = (saved = []) => {
 };
 
 /** Add Question form. Pass `quiz` in route params to edit that question instead. */
+import { useShake } from '../../animations';
+
 export default function CreateQuiz({ route, navigation }) {
   const { categoryId, quiz } = route.params;
   const isEdit = !!quiz;
@@ -52,6 +54,7 @@ export default function CreateQuiz({ route, navigation }) {
   const [quizData, setQuizData] = useState([]);
   const [availableLevels, setAvailableLevels] = useState([]);
   const { toastMessage, showToast } = useToast();
+  const shaker = useShake();
 
   const isExisting = levelMode === LEVEL_MODE.EXISTING;
 
@@ -107,15 +110,31 @@ export default function CreateQuiz({ route, navigation }) {
     const correctOption = options[correctIndex].trim();
 
     if (!question.trim() || !level.trim() || !score.trim() || !duration.trim()) {
+      shaker.shake(
+        ...[
+          !question.trim() && 'question',
+          !score.trim() && 'score',
+          !level.trim() && 'level',
+          !duration.trim() && 'duration',
+        ].filter(Boolean)
+      );
       return showToast('Please fill in related fields.');
     }
     if (filledOptions.length < 2 || !correctOption) {
+      // Too few: shake the empty rows. Otherwise the problem is the empty row picked as correct.
+      shaker.shake(
+        ...(filledOptions.length < 2
+          ? options.flatMap((option, index) => (option.trim() ? [] : [`option${index}`]))
+          : [`option${correctIndex}`])
+      );
       return showToast('Add at least two options and pick a filled one as correct.');
     }
     if (startTime && endTime && endTime <= startTime) {
+      shaker.shake('time');
       return showToast('End time must be greater than start time.');
     }
     if (!isExisting && quizData.some((item) => item.level === level)) {
+      shaker.shake('level');
       return showToast("A level with the same name exists. Choose 'Add to existing level'.");
     }
 
@@ -191,11 +210,13 @@ export default function CreateQuiz({ route, navigation }) {
           }}
         />
 
-        <InputField label="Question :" placeholder="Enter the question" value={question} onChangeText={setQuestion} />
+        <Animated.View style={shaker.style('question')}>
+          <InputField label="Question :" placeholder="Enter the question" value={question} onChangeText={setQuestion} />
+        </Animated.View>
 
         <Text style={styles.label}>Options :</Text>
         {options.map((option, index) => (
-          <View key={index} style={styles.optionRow}>
+          <Animated.View key={index} style={[styles.optionRow, shaker.style(`option${index}`)]}>
             <View style={styles.optionNumber}>
               <Text style={styles.optionNumberText}>{index + 1}</Text>
             </View>
@@ -210,7 +231,7 @@ export default function CreateQuiz({ route, navigation }) {
                 <RemoveButton onPress={() => removeOption(index)} />
               </View>
             )}
-          </View>
+          </Animated.View>
         ))}
         <TouchableOpacity style={styles.addOption} onPress={() => setOptions((prev) => [...prev, ''])}>
           <Ionicons name="add-circle-outline" size={32} color={Colors.primary} />
@@ -231,13 +252,15 @@ export default function CreateQuiz({ route, navigation }) {
 
         <InputField label="Reason :" placeholder="Enter Reason" value={reason} onChangeText={setReason} />
 
-        <InputField
-          label="Score :"
-          placeholder="Enter Score"
-          value={score}
-          onChangeText={(text) => setScore(digitsOnly(text))}
-          keyboardType="number-pad"
-        />
+        <Animated.View style={shaker.style('score')}>
+          <InputField
+            label="Score :"
+            placeholder="Enter Score"
+            value={score}
+            onChangeText={(text) => setScore(digitsOnly(text))}
+            keyboardType="number-pad"
+          />
+        </Animated.View>
 
         <SegmentedControl
           style={styles.segmented}
@@ -249,49 +272,55 @@ export default function CreateQuiz({ route, navigation }) {
           }
         />
 
-        {isExisting ? (
+        <Animated.View style={shaker.style('level')}>
+          {isExisting ? (
+            <SelectField
+              label="Level :"
+              value={level}
+              onChange={setLevel}
+              items={availableLevels.map((item) => ({ label: item, value: item }))}
+            />
+          ) : (
+            <InputField label="Level :" placeholder="Enter Level" value={level} onChangeText={setLevel} />
+          )}
+        </Animated.View>
+
+        <Animated.View style={shaker.style('duration')}>
           <SelectField
-            label="Level :"
-            value={level}
-            onChange={setLevel}
-            items={availableLevels.map((item) => ({ label: item, value: item }))}
+            label="Duration :"
+            value={duration}
+            onChange={setDuration}
+            placeholder="Select duration"
+            disabled={isExisting}
+            items={durationChoices.map((minutes) => ({
+              label: `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`,
+              value: String(minutes),
+            }))}
           />
-        ) : (
-          <InputField label="Level :" placeholder="Enter Level" value={level} onChangeText={setLevel} />
-        )}
+        </Animated.View>
 
-        <SelectField
-          label="Duration :"
-          value={duration}
-          onChange={setDuration}
-          placeholder="Select duration"
-          disabled={isExisting}
-          items={durationChoices.map((minutes) => ({
-            label: `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`,
-            value: String(minutes),
-          }))}
-        />
-
-        <View style={styles.timeRow}>
-          <View style={styles.timeCol}>
-            <Text style={styles.label}>Start Time :</Text>
-            <DateTimeField
-              value={formatDateTime(startTime)}
-              placeholder="Select Start Time"
-              disabled={isExisting}
-              onPress={() => setPicking('start')}
-            />
+        <Animated.View style={shaker.style('time')}>
+          <View style={styles.timeRow}>
+            <View style={styles.timeCol}>
+              <Text style={styles.label}>Start Time :</Text>
+              <DateTimeField
+                value={formatDateTime(startTime)}
+                placeholder="Select Start Time"
+                disabled={isExisting}
+                onPress={() => setPicking('start')}
+              />
+            </View>
+            <View style={styles.timeCol}>
+              <Text style={styles.label}>End Time :</Text>
+              <DateTimeField
+                value={formatDateTime(endTime)}
+                placeholder="Select End Time"
+                disabled={isExisting}
+                onPress={() => setPicking('end')}
+              />
+            </View>
           </View>
-          <View style={styles.timeCol}>
-            <Text style={styles.label}>End Time :</Text>
-            <DateTimeField
-              value={formatDateTime(endTime)}
-              placeholder="Select End Time"
-              disabled={isExisting}
-              onPress={() => setPicking('end')}
-            />
-          </View>
-        </View>
+        </Animated.View>
 
         {loading ? (
           <Loader />

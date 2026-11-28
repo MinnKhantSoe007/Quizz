@@ -4,17 +4,18 @@ import {
   Text,
   Image,
   ScrollView,
-  StyleSheet,
-  Dimensions,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ImageResource } from '../../resource/imageResource';
 import AppButton from '../../components/AppButton';
-import { Colors, FontFamily, FontSize, Spacing } from '../../theme/theme';
-import { DIMENSIONS } from '../../utils/constant';
+import { useEntrance } from '../../animations';
 import { styles } from './style';
 
 export default function Home({ navigation }) {
+  // Parts, in order: text, then each button.
+  const entrance = useEntrance(3);
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
@@ -30,27 +31,31 @@ export default function Home({ navigation }) {
           />
         </View>
 
-        <View style={styles.textBlock}>
+        <Animated.View style={[styles.textBlock, entrance.slideUp(0)]}>
           <Text style={styles.headline}>Welcome To Quiz App!</Text>
           <Text style={styles.subheadline}>
             Create and play quizzes whenever and wherever you want
           </Text>
-        </View>
+        </Animated.View>
 
         <View style={styles.buttonBlock}>
-          <AppButton
-            label="Add Quiz"
-            onPress={() => navigation.navigate('Auth')}
-            variant="filled"
-          />
+          <Animated.View style={entrance.slideUp(1)}>
+            <AppButton
+              label="Add Quiz"
+              onPress={() => navigation.navigate('Auth')}
+              variant="filled"
+            />
+          </Animated.View>
 
           <View style={styles.btnSpacer} />
 
-          <AppButton
-            label="Let's Play"
-            onPress={() => navigation.navigate('StudentAuth')}
-            variant="filled"
-          />
+          <Animated.View style={entrance.slideUp(2)}>
+            <AppButton
+              label="Let's Play"
+              onPress={() => navigation.navigate('StudentAuth')}
+              variant="filled"
+            />
+          </Animated.View>
         </View>
       </ScrollView>
     </SafeAreaView>

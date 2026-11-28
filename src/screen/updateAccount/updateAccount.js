@@ -18,6 +18,7 @@ import AvatarPicker from '../../components/AvatarPicker';
 import Toast from '../../components/Toast';
 import { useImagePicker } from '../../hooks/useImagePicker';
 import { useToast } from '../../hooks/useToast';
+import { syncProfile } from '../../utils/syncProfile';
 import { styles } from "./style";
 
 export default function UpdateAccount({ navigation }) {
@@ -38,6 +39,9 @@ export default function UpdateAccount({ navigation }) {
   }, []);
 
   const handleUpdateProfile = async () => {
+    const newName = (name ?? "").trim();
+    if (!newName) return showToast("Please enter your name.");
+
     setLoading(true);
     try {
       const user = auth.currentUser;
@@ -60,9 +64,10 @@ export default function UpdateAccount({ navigation }) {
 
       // Update the user's profile with the new name and photoURL
       await updateProfile(user, {
-        displayName: name,
+        displayName: newName,
         photoURL: photoURL,
       });
+      await syncProfile(user.uid, { name: newName, photoURL: photoURL || "" });
 
       Alert.alert("Success", "Profile updated successfully.");
       navigation.popTo("Home");
