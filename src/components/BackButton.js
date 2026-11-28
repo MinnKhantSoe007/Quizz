@@ -1,25 +1,33 @@
 import React from 'react';
-import { TouchableOpacity, StyleSheet } from 'react-native';
+import { View, StyleSheet, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import { Host, Button, Icon } from '@expo/ui';
+import { buttonStyle, buttonBorderShape, controlSize } from '@expo/ui/swift-ui/modifiers';
 import { Colors, Spacing } from '../theme/theme';
 
+// Liquid Glass needs iOS 26+; older iOS and Android keep the plain button.
+const GLASS_MODIFIERS =
+  Platform.OS === 'ios' && parseInt(Platform.Version, 10) >= 26
+    ? [buttonStyle('glass'), buttonBorderShape('circle'), controlSize('large')]
+    : undefined;
+
 /**
- * BackButton — shared back navigation control for all screens.
+ * BackButton — shared back navigation control for all screens (native button:
+ * SwiftUI on iOS, Jetpack Compose on Android).
  *
  * Props:
  *  onPress        {func}    – custom press handler (defaults to navigation.goBack())
  *  disabled       {bool}    – disables press & dims appearance
  *  fallbackRoute  {string}  – screen name when goBack is unavailable
  *  style          {object}  – extra container overrides
- *  iconSize       {number}  – chevron icon size (default: 28)
+ *  iconSize       {number}  – chevron icon size (default: 22 on glass, otherwise 28)
  */
 export default function BackButton({
   onPress,
   disabled = false,
   fallbackRoute,
   style,
-  iconSize = 28,
+  iconSize = GLASS_MODIFIERS ? 22 : 28,
 }) {
   const navigation = useNavigation();
 
@@ -40,19 +48,22 @@ export default function BackButton({
   };
 
   return (
-    <TouchableOpacity
-      style={[styles.button, disabled && styles.disabled, style]}
-      onPress={handlePress}
-      disabled={disabled}
-      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-      activeOpacity={0.75}
-    >
-      <Ionicons
-        name="chevron-back-outline"
-        size={iconSize}
-        color={disabled ? Colors.textPlaceholder : Colors.textPrimary}
-      />
-    </TouchableOpacity>
+    <View style={[styles.button, disabled && styles.disabled, style]}>
+      <Host matchContents>
+        <Button
+          variant="text"
+          modifiers={GLASS_MODIFIERS}
+          onPress={handlePress}
+          disabled={disabled}
+        >
+          <Icon
+            name={{ ios: 'chevron.left', android: require('../../assets/icons/chevron_left.xml') }}
+            size={iconSize}
+            color={disabled ? Colors.textPlaceholder : Colors.textPrimary}
+          />
+        </Button>
+      </Host>
+    </View>
   );
 }
 

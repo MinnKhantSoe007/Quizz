@@ -1,8 +1,9 @@
-import { Text, View, TouchableOpacity, Modal, Image, Animated } from "react-native";
+import { Text, View, TouchableOpacity, Modal, Image, Animated, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { styles } from "./style";
 import { Colors } from "../../theme/theme";
 import Loader from "../../components/Loader";
+import QuizProgress from "../../components/QuizProgress";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { ImageResource } from "../../resource/imageResource";
 import { TouchableRipple } from "react-native-paper";
@@ -12,6 +13,7 @@ import { Music } from "../../resource/music";
 import { FIREBASE_FIRESTORE as firestore } from "../../../firebaseConfig";
 import { collection, query, where, onSnapshot, doc, addDoc } from "firebase/firestore";
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { parseDateTime } from '../../utils/format';
 
 
 export default function QuizTest({ navigation, route }) {
@@ -67,9 +69,10 @@ export default function QuizTest({ navigation, route }) {
 
   useEffect(() => {
     setAudioModeAsync({
+      playsInSilentMode: true, // iOS rejects duckOthers unless this is true
       interruptionMode: 'duckOthers',
       shouldRouteThroughEarpiece: false,
-    });
+    }).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -135,27 +138,6 @@ export default function QuizTest({ navigation, route }) {
     setCurrentOptionSelected((prevSelected) => ({ ...prevSelected, [questionId]: selectedOption }));
   });
 
-  useEffect(() => {
-    const checkEndTime = () => {
-      const endTime = questions.length > 0 ? questions[0].endTime : null; // Assuming endTime is the same for all questions
-
-      if (endTime && new Date().toLocaleString() >= endTime) {
-        if (!quizEnded) {
-          endQuiz();
-        }
-      }
-    };
-
-    const timer = setInterval(() => {
-      if (!quizEnded) {
-        checkEndTime();
-      }
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [questions, quizEnded]);
-
-
   const endQuiz = useCallback(async () => {
     if (quizEnded) return; // Ensure endQuiz is only called once
 
@@ -203,6 +185,18 @@ export default function QuizTest({ navigation, route }) {
       console.error('Error adding history data:', error);
     }
   }, [questions, currentOptionSelected, quizEnded, category.name, difficultyLevel]);
+
+  useEffect(() => {
+    // Assuming endTime is the same for all questions
+    const endTime = parseDateTime(questions[0]?.endTime);
+    if (!endTime || quizEnded) return;
+
+    const timer = setInterval(() => {
+      if (new Date() >= endTime) endQuiz();
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [questions, quizEnded, endQuiz]); // endQuiz changes with the answers, so it never scores stale ones
 
   const goHome = () => {
     setScoreModal(false);
@@ -284,7 +278,7 @@ export default function QuizTest({ navigation, route }) {
 
               <View style={{ flexDirection: 'row' }}>
 
-                <TouchableOpacity onPress={() => navigation.navigate("Category")}>
+                <TouchableOpacity onPress={() => navigation.popTo("Category")}>
                   <Text style={styles.yes}>
                     Yes
                   </Text>
@@ -342,7 +336,7 @@ export default function QuizTest({ navigation, route }) {
 
             <Text style={styles.questionText}>{currentQuestion.question}</Text>
 
-            <View>
+            <ScrollView style={styles.optionsScroll} showsVerticalScrollIndicator={false}>
               {currentQuestion.options.filter(Boolean).map((option, index) => (
                 <AnswerOption
                   key={index}
@@ -355,11 +349,11 @@ export default function QuizTest({ navigation, route }) {
                   onPress={validateAnswer}
                 />
               ))}
-            </View>
 
-            {quizEnded && currentQuestion.reason ? (
-              <Text style={styles.reasonText}>{currentQuestion.reason}</Text>
-            ) : null}
+              {quizEnded && currentQuestion.reason ? (
+                <Text style={styles.reasonText}>{currentQuestion.reason}</Text>
+              ) : null}
+            </ScrollView>
           </Animated.View>
 
           <View style={styles.navRow}>
@@ -418,8 +412,12 @@ const TimerComponent = ({ initialTime, isOptionDisabled, handleNext }) => {
   const seconds = remainingTime % 60;
 
   return (
-    <Text style={styles.timerText}>
-      {minutes}m {seconds}s remaining
-    </Text>
+    <>
+      <Text style={styles.timerText}>
+        {minutes}m {seconds}s remaining
+      </Text>
+      {/* Starts full and drains as the time runs out. */}
+      <QuizProgress value={initialTime > 0 ? remainingTime / initialTime : 0} />
+    </>
   );
 }

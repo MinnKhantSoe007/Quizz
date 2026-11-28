@@ -10,11 +10,9 @@ export const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.xl,
   },
-  title: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.lg,
-    color: Colors.textPrimary,
-    marginTop: Spacing.md,
+  // This screen has no side padding of its own.
+  header: {
+    marginHorizontal: Spacing.lg,
     marginBottom: Spacing.md,
   },
   label: {
@@ -27,13 +25,24 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
   },
+  // Same height as the input, so the number sits level with it.
+  optionNumber: {
+    height: 52,
+    minWidth: 28,
+    justifyContent: 'center',
+  },
+  optionNumberText: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.md,
+    color: Colors.primary,
+  },
   optionInput: {
     flex: 1,
     marginBottom: Spacing.sm,
   },
   removeOption: {
     height: 52,
-    paddingLeft: Spacing.md,
+    paddingLeft: Spacing.sm,
     justifyContent: 'center',
   },
   addOption: {
@@ -49,10 +58,7 @@ export const styles = StyleSheet.create({
     color: Colors.textPrimary,
     marginLeft: Spacing.sm,
   },
-  radioRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
+  segmented: {
     marginBottom: Spacing.md,
   },
   timeRow: {

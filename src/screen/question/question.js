@@ -1,16 +1,15 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
   FlatList,
   Image,
-  Modal,
   TouchableOpacity,
   StyleSheet,
-  ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons, AntDesign } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
 import { getAuth, onAuthStateChanged, signOut, deleteUser } from 'firebase/auth';
 import {
   collection,
@@ -25,11 +24,14 @@ import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
 import AppButton from '../../components/AppButton';
 import InputField from '../../components/InputField';
 import CategoryCard from '../../components/CategoryCard';
+import FloatingButton from '../../components/FloatingButton';
 import SortSheet from '../../components/SortSheet';
 import SearchBar from '../../components/SearchBar';
 import Loader from '../../components/Loader';
+import EmptyState from '../../components/EmptyState';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import DropdownMenu from '../../components/DropdownMenu';
+import BottomSheet, { BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import Toast from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
 import { Colors } from '../../theme/theme';
@@ -39,19 +41,14 @@ import { styles } from './style';
 
 export default function Question({ navigation }) {
   const [categories, setCategories] = useState([]);
-  const [filteredCategories, setFilteredCategories] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [userProfilePicture, setUserProfilePicture] = useState(null);
   const [sortModalVisible, setSortModalVisible] = useState(false);
   const [sortOption, setSortOption] = useState('');
   const [addModalVisible, setAddModalVisible] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
   const [deckName, setDeckName] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [categoryNameList, setCategoryNameList] = useState([]);
   const [creating, setCreating] = useState(false);
-  const [menuVisible, setMenuVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [signOutModalVisible, setSignOutModalVisible] = useState(false);
   const auth = getAuth();
@@ -77,18 +74,19 @@ export default function Question({ navigation }) {
         })
       );
       setCategories(data);
-      setFilteredCategories(data);
       setLoading(false);
     });
   }, []);
 
-  useEffect(() => {
+  // Re-subscribes on focus: the quiz counts are read once per snapshot, and adding a question
+  // doesn't change its category document, so they'd otherwise go stale.
+  useFocusEffect(useCallback(() => {
     let unsubscribeCategories;
 
     const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
       if (!user) {
         setCategories([]);
-        setFilteredCategories([]);
+        setLoading(false);
         setUserProfilePicture(null);
         return;
       }
@@ -97,7 +95,6 @@ export default function Question({ navigation }) {
         setUserProfilePicture(user.photoURL);
       }
 
-      setLoading(true);
       unsubscribeCategories = fetchCategoriesWithCounts(user.uid);
     });
 
@@ -105,60 +102,26 @@ export default function Question({ navigation }) {
       unsubscribeAuth();
       if (unsubscribeCategories) unsubscribeCategories();
     };
-  }, [auth, fetchCategoriesWithCounts]);
+  }, [auth, fetchCategoriesWithCounts]));
 
-  useEffect(() => {
-    const fetchCategoryNameLists = async () => {
-      try {
-        const querySnapshot = await getDocs(collection(firestore, 'categoryNameList'));
-        const categoriesData = querySnapshot.docs
-          .map((doc) => ({ id: doc.id, ...doc.data() }))
-          .sort((a, b) => a.title.localeCompare(b.title));
-
-        setCategoryNameList(categoriesData);
-        if (categoriesData.length > 0) {
-          setSelectedCategory(categoriesData[0].title);
-        }
-      } catch (error) {
-        console.log('Error fetching categoryNameList:', error);
-      }
-    };
-
-    fetchCategoryNameLists();
-  }, []);
-
-  const handleRefresh = () => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 600);
-  };
-
-  const handleSearch = (queryText) => {
-    setSearchQuery(queryText);
-
-    if (queryText === '') {
-      setFilteredCategories(categories);
-      return;
-    }
-
-    const filtered = categories.filter((item) =>
-      item.title.toLowerCase().includes(queryText.toLowerCase())
-    );
-    setFilteredCategories(filtered);
-  };
+  // Search and sort are applied on each render, so they survive live updates.
+  const filteredCategories = categories
+    .filter((item) => item.title.toLowerCase().includes(searchQuery.toLowerCase()))
+    .sort((a, b) => {
+      if (sortOption === 'Ascending Order') return a.title.localeCompare(b.title);
+      if (sortOption === 'Descending Order') return b.title.localeCompare(a.title);
+      return 0;
+    });
 
   const handleCategoryPress = (category) => {
     navigation.navigate('QuizCategory', { category });
   };
 
-  const closeMenu = () => setMenuVisible(false);
-
   const handleUpdateProfile = () => {
-    closeMenu();
     navigation.navigate('UpdateAccount');
   };
 
   const handleSignOutPress = () => {
-    closeMenu();
     setSignOutModalVisible(true);
   };
 
@@ -167,14 +130,13 @@ export default function Question({ navigation }) {
     try {
       await forgetRole();
       await signOut(auth);
-      navigation.navigate('Home');
+      navigation.popTo('Home');
     } catch (error) {
       console.log(error.message);
     }
   };
 
   const handleDeleteProfilePress = () => {
-    closeMenu();
     setDeleteModalVisible(true);
   };
 
@@ -199,66 +161,22 @@ export default function Question({ navigation }) {
       await forgetRole();
 
       setDeleteModalVisible(false);
-      navigation.navigate('Home');
+      navigation.popTo('Home');
     } catch (error) {
       setDeleteModalVisible(false);
       showToast(error.message);
     }
   };
 
-  const mergeSort = (arr, sortOrder) => {
-    if (arr.length <= 1) return arr;
-
-    const mid = Math.floor(arr.length / 2);
-    const left = mergeSort(arr.slice(0, mid), sortOrder);
-    const right = mergeSort(arr.slice(mid), sortOrder);
-    return merge(left, right, sortOrder);
-  };
-
-  const merge = (left, right, sortOrder) => {
-    const result = [];
-    let leftIndex = 0;
-    let rightIndex = 0;
-
-    while (leftIndex < left.length && rightIndex < right.length) {
-      if (
-        (sortOrder === 'Ascending Order' && left[leftIndex].title <= right[rightIndex].title) ||
-        (sortOrder === 'Descending Order' && left[leftIndex].title >= right[rightIndex].title)
-      ) {
-        result.push(left[leftIndex]);
-        leftIndex++;
-      } else {
-        result.push(right[rightIndex]);
-        rightIndex++;
-      }
-    }
-
-    return result.concat(left.slice(leftIndex)).concat(right.slice(rightIndex));
-  };
-
   const handleSort = (option) => {
-    let sortedCategories = [...filteredCategories];
-
-    if (option === 'Ascending Order' || option === 'Descending Order') {
-      sortedCategories = mergeSort(sortedCategories, option);
-    }
-
-    setFilteredCategories(sortedCategories);
     setSortOption(option);
     setSortModalVisible(false);
   };
 
-  const clearSort = () => {
-    setFilteredCategories(categories);
-    setSortOption('');
-    setSortModalVisible(false);
-  };
+  const clearSort = () => handleSort('');
 
   const openAddModal = () => {
     setDeckName('');
-    if (categoryNameList.length > 0) {
-      setSelectedCategory(categoryNameList[0].title);
-    }
     setAddModalVisible(true);
   };
 
@@ -268,10 +186,10 @@ export default function Question({ navigation }) {
   };
 
   const handleCreateCategory = async () => {
-    const title = deckName.trim() || selectedCategory;
+    const title = deckName.trim();
 
     if (!title) {
-      showToast('Please enter a deck name or select a category.');
+      showToast('Please enter a category name.');
       return;
     }
 
@@ -298,7 +216,6 @@ export default function Question({ navigation }) {
       badge={item.title}
       title={item.title}
       subtitle={`${item.quizCount ?? 0} Quiz${(item.quizCount ?? 0) === 1 ? '' : 's'}`}
-      tag={item.title}
       onPress={() => handleCategoryPress(item)}
     />
   );
@@ -307,18 +224,26 @@ export default function Question({ navigation }) {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.welcomeText}>Welcome!</Text>
-        <TouchableOpacity onPress={() => setMenuVisible(true)} activeOpacity={0.75}>
+        <DropdownMenu
+          items={[
+            { label: 'Update Profile', onPress: handleUpdateProfile },
+            { label: 'Sign Out', onPress: handleSignOutPress },
+            { label: 'Delete Profile', onPress: handleDeleteProfilePress, danger: true },
+          ]}
+        >
+          <View>
           {userProfilePicture ? (
             <Image source={{ uri: userProfilePicture }} style={styles.avatar} />
           ) : (
             <Ionicons name="person-circle-sharp" size={40} color={Colors.primary} />
           )}
-        </TouchableOpacity>
+          </View>
+        </DropdownMenu>
       </View>
 
       <SearchBar
         value={searchQuery}
-        onChangeText={handleSearch}
+        onChangeText={setSearchQuery}
         onFilterPress={() => setSortModalVisible(true)}
       />
 
@@ -326,27 +251,23 @@ export default function Question({ navigation }) {
         {loading ? (
           <Loader style={styles.loader} />
         ) : filteredCategories.length === 0 ? (
-          <Text style={styles.emptyText}>There is no category present.</Text>
+          <EmptyState
+            icon={searchQuery ? 'search' : 'category'}
+            title={searchQuery ? 'No matching categories' : 'No categories yet'}
+            description={searchQuery ? 'Try a different search.' : 'Tap + to create your first one.'}
+          />
         ) : (
           <FlatList
             data={filteredCategories}
             renderItem={renderCategoryItem}
             keyExtractor={(item) => item.id}
             showsVerticalScrollIndicator={false}
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
             contentContainerStyle={styles.listContent}
           />
         )}
       </View>
 
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={openAddModal}
-        activeOpacity={0.85}
-      >
-        <AntDesign name="plus" size={28} color={Colors.white} />
-      </TouchableOpacity>
+      <FloatingButton icon="add" onPress={openAddModal} />
 
       <SortSheet
         visible={sortModalVisible}
@@ -360,75 +281,39 @@ export default function Question({ navigation }) {
         onClear={clearSort}
       />
 
-      <Modal
-        animationType="slide"
-        transparent
-        visible={addModalVisible}
-        onRequestClose={closeAddModal}
+      <BottomSheet
+        index={addModalVisible ? 0 : -1}
+        enableDynamicSizing
+        enablePanDownToClose
+        onClose={closeAddModal}
       >
-        <View style={styles.sheetOverlay}>
-          <View style={styles.addModalCard}>
-            <View style={styles.sheetHandle} />
-            <Text style={styles.addModalTitle}>Add Categories</Text>
+        <BottomSheetView style={styles.addModalCard}>
+          <Text style={styles.addModalTitle}>Add Categories</Text>
 
-            <InputField
-              label="Custom Category"
-              placeholder="Enter your custom name"
-              value={deckName}
-              onChangeText={setDeckName}
-            />
+          <InputField
+            label="Custom Category"
+            placeholder="Enter your custom name"
+            value={deckName}
+            onChangeText={setDeckName}
+          />
 
-            <Text style={styles.listLabel}>Categories Title</Text>
-            <ScrollView style={styles.categoryList} showsVerticalScrollIndicator>
-              {categoryNameList.map((category) => {
-                const isSelected = selectedCategory === category.title;
-                return (
-                  <TouchableOpacity
-                    key={category.id}
-                    style={[styles.categoryOption, isSelected && styles.categoryOptionSelected]}
-                    onPress={() => setSelectedCategory(category.title)}
-                    activeOpacity={0.75}
-                  >
-                    <Text
-                      style={[
-                        styles.categoryOptionText,
-                        isSelected && styles.categoryOptionTextSelected,
-                      ]}
-                    >
-                      {category.title}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+          <AppButton
+            label="Create"
+            onPress={handleCreateCategory}
+            variant="filled"
+            loading={creating}
+            style={styles.modalActionButton}
+          />
+          <AppButton
+            label="Cancel"
+            onPress={closeAddModal}
+            variant="outline"
+            disabled={creating}
+            style={styles.modalActionButton}
+          />
+        </BottomSheetView>
+      </BottomSheet>
 
-            <AppButton
-              label="Create"
-              onPress={handleCreateCategory}
-              variant="filled"
-              loading={creating}
-              style={styles.modalActionButton}
-            />
-            <AppButton
-              label="Cancel"
-              onPress={closeAddModal}
-              variant="outline"
-              disabled={creating}
-              style={styles.modalActionButton}
-            />
-          </View>
-        </View>
-      </Modal>
-
-      <DropdownMenu
-        visible={menuVisible}
-        onClose={closeMenu}
-        items={[
-          { label: 'Update Profile', onPress: handleUpdateProfile },
-          { label: 'Sign Out', onPress: handleSignOutPress },
-          { label: 'Delete Profile', onPress: handleDeleteProfilePress, danger: true },
-        ]}
-      />
 
       <ConfirmDialog
         visible={deleteModalVisible}
