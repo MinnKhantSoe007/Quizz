@@ -1,4 +1,6 @@
-import { NavigationContainer } from "@react-navigation/native";
+import { NavigationContainer, DefaultTheme, DarkTheme } from "@react-navigation/native";
+import { useColorScheme } from "react-native";
+import { useColors } from "../theme/theme";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import Home from "../screen/home/home";
 import Splash from "../screen/splash/splash";
@@ -19,11 +21,18 @@ import History from "../screen/history/history";
 const Stack = createNativeStackNavigator();
 
 export default function NavigationStack() {
+  const Colors = useColors();
+  const isDark = useColorScheme() === "dark";
+  const base = isDark ? DarkTheme : DefaultTheme;
+  // Matches what shows behind screens during transitions.
+  const theme = { ...base, colors: { ...base.colors, primary: Colors.primary, background: Colors.background } };
 
   return (
 
-    <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <NavigationContainer theme={theme}>
+      {/* iOS lets each screen own the status bar, so React Native's StatusBar is ignored there. */}
+      <Stack.Navigator
+        screenOptions={{ headerShown: false, statusBarStyle: isDark ? "light" : "dark" }}>
         <Stack.Screen name="Splash" component={Splash} />
         <Stack.Screen name="Home" component={Home} options={{gestureEnabled: false}} />
         <Stack.Screen name="QuizTest" component={QuizTest} options={{gestureEnabled: false}} />

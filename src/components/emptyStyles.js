@@ -1,7 +1,6 @@
-import { StyleSheet } from 'react-native';
-import { Colors, FontFamily, FontSize, Spacing } from '../theme/theme';
+import { FontFamily, FontSize, Spacing, themed } from '../theme/theme';
 
-export const emptyStyles = StyleSheet.create({
+export const useEmptyStyles = themed((Colors) => ({
   host: { height: 280 },
   container: { alignItems: 'center', marginTop: Spacing.xxl, paddingHorizontal: Spacing.lg },
   title: {
@@ -18,4 +17,4 @@ export const emptyStyles = StyleSheet.create({
     textAlign: 'center',
     marginTop: Spacing.sm,
   },
-});
+}));

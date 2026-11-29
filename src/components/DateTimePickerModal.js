@@ -2,13 +2,12 @@ import React, { useEffect, useState } from "react";
 import {
   Modal,
   Platform,
-  StyleSheet,
   Text,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
 import DateTimePicker from "@expo/ui/community/datetime-picker";
-import { Colors } from "../theme/theme";
+import { themed } from '../theme/theme';
 
 /**
  * Props: open, date, onConfirm(date), onCancel().
@@ -20,6 +19,7 @@ export default function DateTimePickerModal({
   onConfirm,
   onCancel,
 }) {
+  const styles = useStyles();
   const [draft, setDraft] = useState(date);
   const [androidStep, setAndroidStep] = useState("date");
 
@@ -73,14 +73,14 @@ export default function DateTimePickerModal({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((Colors) => ({
   overlay: {
     flex: 1,
     justifyContent: "flex-end",
     backgroundColor: "rgba(0,0,0,0.4)",
   },
   sheet: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.surface,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     paddingBottom: 30,
@@ -92,4 +92,4 @@ const styles = StyleSheet.create({
   },
   cancel: { fontSize: 16, color: Colors.textSecondary },
   confirm: { fontSize: 16, fontWeight: "600", color: Colors.primary },
-});
+}));

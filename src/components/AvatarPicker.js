@@ -1,7 +1,7 @@
 import React from 'react';
-import { View, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Image, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Radius, Spacing } from '../theme/theme';
+import { Radius, Spacing, themed, useColors } from '../theme/theme';
 
 /**
  * AvatarPicker — shared profile-photo circle + edit badge used by
@@ -14,6 +14,8 @@ import { Colors, Radius, Spacing } from '../theme/theme';
  *  size      {number}  – avatar diameter (default: 120)
  */
 export default function AvatarPicker({ uri, onPress, disabled = false, size = 120 }) {
+  const Colors = useColors();
+  const styles = useStyles();
   const circle = { width: size, height: size, borderRadius: size / 2 };
 
   return (
@@ -38,7 +40,7 @@ export default function AvatarPicker({ uri, onPress, disabled = false, size = 12
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((Colors) => ({
   wrapper: {
     position: 'relative',
     marginBottom: Spacing.lg,
@@ -63,4 +65,4 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: Colors.white,
   },
-});
+}));

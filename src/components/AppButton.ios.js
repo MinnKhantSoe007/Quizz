@@ -11,7 +11,7 @@ import {
   frame,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
-import { Colors, FontSize } from '../theme/theme';
+import { FontSize, useColors } from '../theme/theme';
 
 // Liquid Glass needs iOS 26+; older iOS gets the standard bordered buttons.
 const HAS_GLASS = parseInt(Platform.Version, 10) >= 26;
@@ -36,8 +36,10 @@ export default function AppButton({
   disabled = false,
   loading = false,
   style,
-  color = Colors.primary,
+  color: colorProp,
 }) {
+  const Colors = useColors();
+  const color = colorProp ?? Colors.primary;
   const contentColor = variant === 'filled' ? Colors.white : color;
   // Stretches the label so the button fills its row; with controlSize('large') it is ~52pt tall.
   const fill = frame({ maxWidth: 10000, minHeight: 22 });

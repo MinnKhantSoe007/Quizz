@@ -4,9 +4,8 @@ import { Animated,
   Text,
   FlatList,
   Image,
-  TouchableOpacity,
-  StyleSheet,
-} from 'react-native';
+  TouchableOpacity
+  } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -29,23 +28,27 @@ import SearchBar from '../../components/SearchBar';
 import Loader from '../../components/Loader';
 import EmptyState from '../../components/EmptyState';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import ThemeSheet from '../../components/ThemeSheet';
 import DropdownMenu from '../../components/DropdownMenu';
 import BottomSheet, { BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import Toast from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
-import { Colors } from '../../theme/theme';
+import { useColors } from '../../theme/theme';
 import { forgetRole } from '../../utils/session';
 import { authenticateDevice } from '../../utils/localAuth';
 import { deleteAccount } from '../../utils/deleteAccount';
-import { styles } from './style';
+import { useStyles } from './style';
 import { useShake } from '../../animations';
 
 export default function Question({ navigation }) {
+  const Colors = useColors();
+  const styles = useStyles();
   const [categories, setCategories] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [userProfilePicture, setUserProfilePicture] = useState(null);
   const [sortModalVisible, setSortModalVisible] = useState(false);
+  const [themeSheetVisible, setThemeSheetVisible] = useState(false);
   const [sortOption, setSortOption] = useState('');
   const [addModalVisible, setAddModalVisible] = useState(false);
   const [deckName, setDeckName] = useState('');
@@ -222,6 +225,7 @@ export default function Question({ navigation }) {
         <DropdownMenu
           items={[
             { label: 'Update Profile', onPress: handleUpdateProfile },
+            { label: 'Appearance', onPress: () => setThemeSheetVisible(true) },
             { label: 'Sign Out', onPress: handleSignOutPress },
             { label: 'Delete Profile', onPress: handleDeleteProfilePress, danger: true },
           ]}
@@ -310,6 +314,10 @@ export default function Question({ navigation }) {
           />
         </BottomSheetView>
       </BottomSheet>
+
+
+      <ThemeSheet visible={themeSheetVisible} onClose={() => setThemeSheetVisible(false)} />
+
 
 
       <ConfirmDialog

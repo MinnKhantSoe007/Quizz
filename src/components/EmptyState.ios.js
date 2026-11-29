@@ -1,7 +1,7 @@
 import React from 'react';
 import { Animated, Platform, Text } from 'react-native';
 import { Host, ContentUnavailableView } from '@expo/ui/swift-ui';
-import { emptyStyles } from './emptyStyles';
+import { useEmptyStyles } from './emptyStyles';
 import { useEntrance } from '../animations';
 
 const SYMBOLS = {
@@ -17,6 +17,7 @@ const HAS_NATIVE = parseInt(Platform.Version, 10) >= 17;
 
 /** EmptyState — native "nothing here" screen that eases in. Android uses EmptyState.android.js. */
 export default function EmptyState({ icon, title, description }) {
+  const emptyStyles = useEmptyStyles();
   const entrance = useEntrance(1);
 
   return (

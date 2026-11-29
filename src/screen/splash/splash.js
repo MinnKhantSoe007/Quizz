@@ -4,7 +4,7 @@ import Loader from "../../components/Loader";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { onAuthStateChanged } from "firebase/auth";
-import { styles } from "./style";
+import { useStyles } from "./style";
 import { useEffect } from "react";
 import { FIREBASE_AUTH as auth } from "../../../firebaseConfig";
 import { ImageResource } from "../../resource/imageResource";
@@ -25,6 +25,7 @@ const restoredUser = () =>
 const MIN_SPLASH_MS = 900;
 
 export default function Splash({ navigation }) {
+  const styles = useStyles();
   // Parts: logo, then spinner.
   const entrance = useEntrance(2, { stagger: 250 });
 

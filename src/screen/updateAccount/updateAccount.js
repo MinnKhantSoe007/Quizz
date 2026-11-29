@@ -19,9 +19,10 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import { useImagePicker } from '../../hooks/useImagePicker';
 import { useToast } from '../../hooks/useToast';
 import { syncProfile } from '../../utils/syncProfile';
-import { styles } from "./style";
+import { useStyles } from "./style";
 
 export default function UpdateAccount({ navigation }) {
+  const styles = useStyles();
   const [name, setName] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");

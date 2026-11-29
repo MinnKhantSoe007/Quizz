@@ -15,10 +15,11 @@ import { useImagePicker } from '../../hooks/useImagePicker';
 import { useToast } from '../../hooks/useToast';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { grantRole, hasRole, isWrongCode, verifyQuizzerCode } from '../../utils/roles';
-import { styles } from './style';
+import { useStyles } from './style';
 import { useEntrance, useShake } from '../../animations';
 
 export default function CreateAccount({ navigation, route }) {
+  const styles = useStyles();
   const isPlayer = route.params?.role === 'player';
   const role = isPlayer ? 'player' : 'quizzer';
   const [email, setEmail] = useState('');

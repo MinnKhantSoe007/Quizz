@@ -2,7 +2,7 @@ import React from 'react';
 import { Platform } from 'react-native';
 import { Host, ScrollView, HStack, Button } from '@expo/ui/swift-ui';
 import { buttonStyle, buttonBorderShape, tint } from '@expo/ui/swift-ui/modifiers';
-import { Colors, Spacing } from '../theme/theme';
+import { Spacing, useColors } from '../theme/theme';
 
 const HAS_GLASS = parseInt(Platform.Version, 10) >= 26;
 
@@ -11,6 +11,7 @@ const HAS_GLASS = parseInt(Platform.Version, 10) >= 26;
  * options: [{ label, value }].
  */
 export default function FilterChips({ options, value, onSelect }) {
+  const Colors = useColors();
   return (
     <Host style={{ height: 52, marginBottom: Spacing.sm }} ignoreSafeArea="all">
       <ScrollView axes="horizontal" showsIndicators={false}>

@@ -10,9 +10,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ImageResource } from '../../resource/imageResource';
 import AppButton from '../../components/AppButton';
 import { useEntrance } from '../../animations';
-import { styles } from './style';
+import { useStyles } from './style';
 
 export default function Home({ navigation }) {
+  const styles = useStyles();
   // Parts, in order: text, then each button.
   const entrance = useEntrance(3);
 

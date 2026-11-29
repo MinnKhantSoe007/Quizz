@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Animated, Text, StyleSheet } from 'react-native';
-import { Shadow, Colors, FontFamily, FontSize, Radius, Spacing } from '../theme/theme';
+import { Animated, Text } from 'react-native';
+import { Shadow, FontFamily, FontSize, Radius, Spacing, themed } from '../theme/theme';
 
 /**
  * Toast — lightweight, non-blocking message pill. Pair with the useToast
@@ -11,6 +11,7 @@ import { Shadow, Colors, FontFamily, FontSize, Radius, Spacing } from '../theme/
  * needs to show a toast while a field is focused.
  */
 export default function Toast({ message }) {
+  const styles = useStyles();
   const [opacity] = useState(() => new Animated.Value(0));
   const [displayMessage, setDisplayMessage] = useState('');
 
@@ -31,13 +32,13 @@ export default function Toast({ message }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((Colors) => ({
   container: {
     position: 'absolute',
     left: Spacing.lg,
     right: Spacing.lg,
     bottom: Spacing.xxl,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.surface,
     borderRadius: Radius.md,
     paddingVertical: Spacing.md,
     paddingHorizontal: Spacing.lg,
@@ -48,7 +49,7 @@ const styles = StyleSheet.create({
   text: {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
-    color: Colors.black,
+    color: Colors.textPrimary,
     textAlign: 'center',
   },
-});
+}));

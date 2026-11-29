@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Host, FloatingActionButton, SmallFloatingActionButton, Icon } from '@expo/ui/jetpack-compose';
-import { Colors } from '../theme/theme';
+import { useColors } from '../theme/theme';
 import { floatingStyles } from './floatingStyles';
 
 const ICONS = {
@@ -14,7 +14,9 @@ const ICONS = {
  * FloatingButton — Material 3 floating action button, pinned to a bottom corner or placed inline.
  * Props: icon ('add' | 'ranking' | 'delete'), onPress, color, side ('left' | 'right' | 'inline').
  */
-export default function FloatingButton({ icon, onPress, color = Colors.primary, side = 'right' }) {
+export default function FloatingButton({ icon, onPress, color: colorProp, side = 'right' }) {
+  const Colors = useColors();
+  const color = colorProp ?? Colors.primary;
   // Inline (header) buttons use the small size; corner buttons stay regular.
   const inline = side === 'inline';
   const Fab = inline ? SmallFloatingActionButton : FloatingActionButton;

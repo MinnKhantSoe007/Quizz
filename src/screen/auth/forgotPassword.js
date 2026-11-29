@@ -9,10 +9,11 @@ import InputField from "../../components/InputField";
 import Toast from "../../components/Toast";
 import { ImageResource } from "../../resource/imageResource";
 import { useToast } from "../../hooks/useToast";
-import { styles } from "../updateAccount/updateStudentAccountStyle";
+import { useStyles } from "../updateAccount/updateStudentAccountStyle";
 import { useShake } from '../../animations';
 
 export default function ForgotPassword({ navigation }) {
+  const styles = useStyles();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const { toastMessage, showToast } = useToast();

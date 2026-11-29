@@ -1,5 +1,6 @@
 import NavigationStack from './src/navigation/navigation';
-import { StatusBar } from 'react-native';
+import { useEffect, useState } from 'react';
+import { applySavedTheme } from './src/theme/themePreference';
 import { useFonts } from 'expo-font';
 import { Font } from './src/resource/fonts';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
@@ -10,8 +11,15 @@ export default function App() {
     const [isFontLoaded] = useFonts(Font);
     const soundPlayer = useAudioPlayer(Music.music.music);
     const soundStatus = useAudioPlayerStatus(soundPlayer);
+    const [isThemeReady, setThemeReady] = useState(false);
 
-    if (!isFontLoaded) {
+    useEffect(() => {
+        applySavedTheme()
+            .catch((error) => console.log('Error loading theme:', error))
+            .finally(() => setThemeReady(true));
+    }, []);
+
+    if (!isFontLoaded || !isThemeReady) {
         return null
     };
 
@@ -20,10 +28,7 @@ export default function App() {
     };
 
     return (
-        <>
-            <StatusBar barStyle="dark-content" />
-            <NavigationStack />
-        </>
+        <NavigationStack />
     );
 }
 

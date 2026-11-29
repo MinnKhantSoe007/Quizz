@@ -17,10 +17,11 @@ import Toast from '../../components/Toast';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { ImageResource } from '../../resource/imageResource';
 import { useToast } from '../../hooks/useToast';
-import { styles } from './updateStudentAccountStyle';
+import { useStyles } from './updateStudentAccountStyle';
 import { useShake } from '../../animations';
 
 export default function UpdateStudentAccount({ navigation }) {
+  const styles = useStyles();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');

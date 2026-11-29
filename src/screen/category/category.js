@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, FlatList, TouchableOpacity } from "react-native";
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { styles } from "./style";
+import { useStyles } from "./style";
 import { Ionicons } from '@expo/vector-icons';
 import { FIREBASE_FIRESTORE as firestore, FIREBASE_AUTH } from '../../../firebaseConfig';
 import { collection, onSnapshot } from 'firebase/firestore';
@@ -13,16 +13,20 @@ import Loader from '../../components/Loader';
 import EmptyState from '../../components/EmptyState';
 import DropdownMenu from '../../components/DropdownMenu';
 import ConfirmDialog from '../../components/ConfirmDialog';
-import { Colors } from '../../theme/theme';
+import ThemeSheet from '../../components/ThemeSheet';
+import { useColors } from '../../theme/theme';
 import { forgetRole } from '../../utils/session';
 
 export default function Category({ navigation }) {
+  const Colors = useColors();
+  const styles = useStyles();
 
   const [categories, setCategories] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortModalVisible, setSortModalVisible] = useState(false);
+  const [themeSheetVisible, setThemeSheetVisible] = useState(false);
   const [sortOption, setSortOption] = useState('');
   const [studentName, setStudentName] = useState("")
   const [studentUid, setStudentYear] = useState("")
@@ -114,6 +118,7 @@ export default function Category({ navigation }) {
             ...(studentName && studentName !== 'guest'
               ? [{ label: 'Reset Password', onPress: () => { navigation.navigate('UpdateStudentAccount'); } }]
               : []),
+            { label: 'Appearance', onPress: () => setThemeSheetVisible(true) },
             { label: 'Sign Out', onPress: handleSignOutPress },
           ]}
         >
@@ -160,6 +165,10 @@ export default function Category({ navigation }) {
         onSelect={handleSort}
         onClear={clearSort}
       />
+
+
+      <ThemeSheet visible={themeSheetVisible} onClose={() => setThemeSheetVisible(false)} />
+
 
 
       <ConfirmDialog

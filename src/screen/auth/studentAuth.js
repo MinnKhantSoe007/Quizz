@@ -18,11 +18,12 @@ import InputField from '../../components/InputField';
 import Toast from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
 import { forgetRole, rememberRole } from '../../utils/session';
-import { styles } from './studentAuthStyle';
+import { useStyles } from './studentAuthStyle';
 import { Spacing } from '../../theme/theme';
 import { useEntrance, useShake } from '../../animations';
 
 export default function StudentAuth({ navigation }) {
+  const styles = useStyles();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, Animated, StyleSheet } from 'react-native';
-import { Shadow, Colors, FontFamily, FontSize, Radius, Spacing } from '../theme/theme';
+import { Shadow, FontFamily, FontSize, Radius, Spacing, themed } from '../theme/theme';
 import { usePulse } from '../animations';
 import { getInitials } from '../utils/getInitials';
 
@@ -17,6 +17,7 @@ import { getInitials } from '../utils/getInitials';
  *  style      {object}  – extra container overrides
  */
 export default function CategoryCard({ title, subtitle, tag, badge, highlighted = false, onPress, onLongPress, style }) {
+  const styles = useStyles();
   const glow = usePulse({ enabled: highlighted });
 
   return (
@@ -50,11 +51,11 @@ export default function CategoryCard({ title, subtitle, tag, badge, highlighted 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((Colors) => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
     padding: Spacing.md,
     marginBottom: Spacing.md,
@@ -108,4 +109,4 @@ const styles = StyleSheet.create({
     maxWidth: 90,
     textAlign: 'right',
   },
-});
+}));

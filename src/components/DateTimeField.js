@@ -1,10 +1,12 @@
 import React from 'react';
-import { Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, FontFamily, FontSize, Radius, Spacing } from '../theme/theme';
+import { FontFamily, FontSize, Radius, Spacing, themed, useColors } from '../theme/theme';
 
 /** DateTimeField — dropdown-styled tappable field showing a formatted value or a placeholder. */
 export default function DateTimeField({ value, placeholder, onPress, disabled = false, style }) {
+  const Colors = useColors();
+  const styles = useStyles();
   return (
     <TouchableOpacity
       style={[styles.field, disabled && styles.disabled, style]}
@@ -20,7 +22,7 @@ export default function DateTimeField({ value, placeholder, onPress, disabled = 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((Colors) => ({
   field: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -30,7 +32,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.md,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.surface,
   },
   disabled: {
     backgroundColor: Colors.searchBackground,
@@ -44,4 +46,4 @@ const styles = StyleSheet.create({
   placeholder: {
     color: Colors.textPlaceholder,
   },
-});
+}));

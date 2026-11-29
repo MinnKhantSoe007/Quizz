@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { Animated,
   Text,
   View,
-  Image,
-  StyleSheet,
-} from 'react-native';
+  Image
+  } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
@@ -17,12 +16,13 @@ import BackButton from '../../components/BackButton';
 import InputField from '../../components/InputField';
 import Toast from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
-import { Colors, FontFamily, FontSize, Spacing } from '../../theme/theme';
+import { FontFamily, FontSize, Spacing } from '../../theme/theme';
 import { DIMENSIONS } from '../../utils/constant';
-import { styles } from './authStyle';
+import { useStyles } from './authStyle';
 import { useEntrance, useShake } from '../../animations';
 
 export default function Auth({ navigation }) {
+  const styles = useStyles();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [secureCode, setSecureCode] = useState('');

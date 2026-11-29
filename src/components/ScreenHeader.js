@@ -1,7 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text } from 'react-native';
 import BackButton from './BackButton';
-import { Colors, FontFamily, FontSize, Spacing } from '../theme/theme';
+import { FontFamily, FontSize, Spacing, themed } from '../theme/theme';
 
 // Space kept free on BOTH sides of the title (a header button plus a gap), so it stays centred
 // whether or not there is a right-hand button.
@@ -17,6 +17,7 @@ const SIDE_WIDTH = 55;
  *  ...rest           – passed to BackButton (onPress, disabled, fallbackRoute)
  */
 export default function ScreenHeader({ title, right, style, ...backProps }) {
+  const styles = useStyles();
   return (
     <View style={[styles.header, style]}>
       <Text style={styles.title} numberOfLines={1}>
@@ -34,7 +35,7 @@ export default function ScreenHeader({ title, right, style, ...backProps }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((Colors) => ({
   header: {
     justifyContent: 'center',
     minHeight: 56, // fits the glass buttons, which are positioned over the row
@@ -57,4 +58,4 @@ const styles = StyleSheet.create({
   left: { left: 0 },
   right: { right: 0 },
   back: { paddingHorizontal: 0, paddingTop: 0, padding: 0 },
-});
+}));

@@ -3,7 +3,7 @@ import { View, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
 import { collection, doc, onSnapshot, deleteDoc } from 'firebase/firestore';
-import { styles } from './style';
+import { useStyles } from './style';
 import ScreenHeader from '../../components/ScreenHeader';
 import QuestionCard from '../../components/QuestionCard';
 import SearchBar from '../../components/SearchBar';
@@ -15,11 +15,13 @@ import Toast from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
 import Loader from '../../components/Loader';
 import EmptyState from '../../components/EmptyState';
-import { Colors } from '../../theme/theme';
+import { useColors } from '../../theme/theme';
 import { authenticateDevice } from '../../utils/localAuth';
 import { deleteCategory } from '../../utils/deleteData';
 
 export default function QuizCategory({ navigation, route }) {
+  const Colors = useColors();
+  const styles = useStyles();
   const { category } = route.params;
   const [quizzes, setQuizzes] = useState([]);
   const [levelFilter, setLevelFilter] = useState('');

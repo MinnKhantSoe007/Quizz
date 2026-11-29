@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text } from 'react-native';
 import {
   Host,
   DropdownMenu,
@@ -9,7 +9,7 @@ import {
   Icon,
   Text as NativeText,
 } from '@expo/ui/jetpack-compose';
-import { Colors, FontFamily, FontSize, Spacing } from '../theme/theme';
+import { FontFamily, FontSize, Spacing, themed, useColors } from '../theme/theme';
 
 /**
  * SelectField — one compact row: label left, borderless Material 3 dropdown menu right.
@@ -17,6 +17,8 @@ import { Colors, FontFamily, FontSize, Spacing } from '../theme/theme';
  * items: [{ label, value }]. `placeholder` adds an empty first item.
  */
 export default function SelectField({ label, value, onChange, items, placeholder, disabled = false, style }) {
+  const Colors = useColors();
+  const styles = useStyles();
   const [expanded, setExpanded] = useState(false);
   const options = placeholder ? [{ label: placeholder, value: '' }, ...items] : items;
   const selected = options.find((item) => item.value === value);
@@ -60,7 +62,7 @@ export default function SelectField({ label, value, onChange, items, placeholder
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((Colors) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -74,4 +76,4 @@ const styles = StyleSheet.create({
   menu: {
     marginLeft: 'auto',
   },
-});
+}));

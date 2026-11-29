@@ -17,11 +17,11 @@ import SegmentedControl from '@expo/ui/community/segmented-control';
 import SelectField from '../../components/SelectField';
 import Toast from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
-import { Colors } from '../../theme/theme';
+import { useColors } from '../../theme/theme';
 import { DURATION_MINUTES, LEVEL_MODE, MIN_OPTIONS } from '../../utils/constant';
 import { authenticateDevice } from '../../utils/localAuth';
 import { digitsOnly, formatDateTime, parseDateTime } from '../../utils/format';
-import { styles } from './style';
+import { useStyles } from './style';
 
 // Filled options first, padded with blank slots up to the minimum.
 const toOptionSlots = (saved = []) => {
@@ -33,6 +33,8 @@ const toOptionSlots = (saved = []) => {
 import { useShake } from '../../animations';
 
 export default function CreateQuiz({ route, navigation }) {
+  const Colors = useColors();
+  const styles = useStyles();
   const { categoryId, quiz } = route.params;
   const isEdit = !!quiz;
   const initialOptions = toOptionSlots(quiz?.options);

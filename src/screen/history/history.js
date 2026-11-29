@@ -10,10 +10,12 @@ import EmptyState from '../../components/EmptyState';
 import SelectField from '../../components/SelectField';
 import { fetchCategoryPlayers } from '../../utils/fetchCategoryPlayers';
 import { historyTime } from '../../utils/format';
-import { Colors } from '../../theme/theme';
-import { styles } from './style';
+import { useColors } from '../../theme/theme';
+import { useStyles } from './style';
 
 export default function History({ navigation, route }) {
+  const Colors = useColors();
+  const styles = useStyles();
 
   const screenWidth = Dimensions.get("window").width;
   const { studentName, studentUid, category, filteredCategories } = route?.params;
@@ -88,8 +90,8 @@ export default function History({ navigation, route }) {
     backgroundGradientFromOpacity: 0,
     backgroundGradientTo: Colors.white,
     backgroundGradientToOpacity: 0,
-    color: (opacity = 1) => `rgba(127, 17, 224, ${opacity})`,
-    labelColor: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
+    color: (opacity = 1) => `rgba(${Colors.chartLine}, ${opacity})`,
+    labelColor: (opacity = 1) => `rgba(${Colors.chartLabel}, ${opacity})`,
     strokeWidth: 2,
     barPercentage: 0.5,
     useShadowColorFromDataset: false,
@@ -103,7 +105,7 @@ export default function History({ navigation, route }) {
     datasets: [
       {
         data: history.map(item => item.percent),
-        color: (opacity = 1) => `rgba(127, 17, 224, ${opacity})`,
+        color: (opacity = 1) => `rgba(${Colors.chartLine}, ${opacity})`,
         strokeWidth: 2,
       },
     ],

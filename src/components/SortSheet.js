@@ -1,7 +1,7 @@
 import React from 'react';
-import { Text, StyleSheet } from 'react-native';
+import { Text } from 'react-native';
 import BottomSheet, { BottomSheetView } from '@expo/ui/community/bottom-sheet';
-import { Colors, FontFamily, FontSize, Spacing } from '../theme/theme';
+import { FontFamily, FontSize, Spacing, themed } from '../theme/theme';
 import AppButton from './AppButton';
 import SortOptions from './SortOptions';
 
@@ -15,9 +15,10 @@ import SortOptions from './SortOptions';
  *  options   {Array<{ label: string, value: any }>} – sort options (rows are native, see SortOptions)
  *  value     {any}     – currently active option's value, marked as selected
  *  onSelect  {func}    – called with the selected option's value
- *  onClear   {func}    – called when "Clear" is pressed
+ *  onClear   {func}    – called when "Clear" is pressed; omit to hide the button
  */
 export default function SortSheet({ visible, onClose, title = 'Sort By', options, value, onSelect, onClear }) {
+  const styles = useStyles();
   return (
     <BottomSheet
       index={visible ? 0 : -1}
@@ -30,13 +31,15 @@ export default function SortSheet({ visible, onClose, title = 'Sort By', options
 
         <SortOptions options={options} value={value} onSelect={onSelect} />
 
-        <AppButton label="Clear" onPress={onClear} variant="outline" style={styles.clearButton} />
+        {onClear ? (
+          <AppButton label="Clear" onPress={onClear} variant="outline" style={styles.clearButton} />
+        ) : null}
       </BottomSheetView>
     </BottomSheet>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((Colors) => ({
   sheet: {
     padding: Spacing.lg,
   },
@@ -52,4 +55,4 @@ const styles = StyleSheet.create({
     width: '100%',
     marginTop: Spacing.md,
   },
-});
+}));

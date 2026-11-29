@@ -3,7 +3,7 @@ import { View, StyleSheet, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Host, Button, Icon } from '@expo/ui';
 import { buttonStyle, buttonBorderShape, controlSize } from '@expo/ui/swift-ui/modifiers';
-import { Colors, Spacing } from '../theme/theme';
+import { Spacing, useColors } from '../theme/theme';
 
 // Liquid Glass needs iOS 26+; older iOS and Android keep the plain button.
 const GLASS_MODIFIERS =
@@ -29,6 +29,7 @@ export default function BackButton({
   style,
   iconSize = GLASS_MODIFIERS ? 22 : 28,
 }) {
+  const Colors = useColors();
   const navigation = useNavigation();
 
   const handlePress = () => {

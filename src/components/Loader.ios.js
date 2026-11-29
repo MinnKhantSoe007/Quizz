@@ -2,7 +2,7 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Host, ProgressView } from '@expo/ui/swift-ui';
 import { frame, scaleEffect, tint } from '@expo/ui/swift-ui/modifiers';
-import { Colors, Spacing } from '../theme/theme';
+import { Spacing, useColors } from '../theme/theme';
 
 /**
  * Loader — shared loading indicator (native SwiftUI ProgressView on iOS).
@@ -14,7 +14,9 @@ import { Colors, Spacing } from '../theme/theme';
  */
 const DEFAULT_SPINNER = 20; // SwiftUI's default ProgressView diameter, scaled up to `size`
 
-export default function Loader({ size = 44, color = Colors.primary, style }) {
+export default function Loader({ size = 44, color: colorProp, style }) {
+  const Colors = useColors();
+  const color = colorProp ?? Colors.primary;
   return (
     <View style={[styles.container, style]}>
       <Host style={{ width: size, height: size }}>

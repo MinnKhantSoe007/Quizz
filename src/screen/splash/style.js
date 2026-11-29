@@ -1,10 +1,10 @@
-import { StyleSheet } from "react-native";
+import { themed } from '../../theme/theme';
 
-export const styles = StyleSheet.create({
+export const useStyles = themed((Colors) => ({
 
   container: {
     flex: 1,
-    backgroundColor: '#fff'
+    backgroundColor: Colors.background
   },
 
   img: {
@@ -22,4 +22,4 @@ export const styles = StyleSheet.create({
     marginTop: 50
   }
 
-})
+}));

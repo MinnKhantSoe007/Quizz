@@ -1,5 +1,7 @@
-import { Platform } from 'react-native';
+import { Platform, StyleSheet, useColorScheme } from 'react-native';
 
+// Light palette. Use it directly only for values that are the same in both modes (shadows);
+// everything on screen reads from useColors() or themed().
 export const Colors = {
   // Brand
   primary:          '#7F11E0',
@@ -33,6 +35,38 @@ export const Colors = {
   // Surfaces
   searchBackground: '#F5F5F5',
   cardShadow:       '#00000014',
+
+  // History chart, as "r, g, b" so the chart can add opacity
+  chartLine:        '127, 17, 224',
+  chartLabel:       '0, 0, 0',
+};
+
+// `white` stays white (text and icons on coloured fills); backgrounds use `background` / `surface`.
+export const DarkColors = {
+  ...Colors,
+  primary:          '#9B4AE8', // lighter, to stay readable on dark and still carry white text
+  primaryHighlight: '#32204A',
+  background:       '#121212',
+  surface:          '#1E1E1E',
+  textPrimary:      '#F5F5F5',
+  textSecondary:    '#B8B8B8',
+  textPlaceholder:  '#757575',
+  textLight:        '#757575',
+  border:           '#383838',
+  divider:          '#383838',
+  overlay:          '#000000AA',
+  searchBackground: '#2C2C2C',
+  chartLine:        '176, 112, 240',
+  chartLabel:       '245, 245, 245',
+};
+
+export const useColors = () => (useColorScheme() === 'dark' ? DarkColors : Colors);
+
+/** StyleSheet.create for both palettes: `const useStyles = themed((Colors) => ({ ... }))`. */
+export const themed = (factory) => {
+  const light = StyleSheet.create(factory(Colors));
+  const dark = StyleSheet.create(factory(DarkColors));
+  return () => (useColorScheme() === 'dark' ? dark : light);
 };
 
 export const FontFamily = {

@@ -1,7 +1,7 @@
 import React from 'react';
-import { View, TextInput, StyleSheet } from 'react-native';
+import { View, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, FontFamily, FontSize, Radius, Spacing } from '../theme/theme';
+import { FontFamily, FontSize, Radius, Spacing, themed, useColors } from '../theme/theme';
 import FilterButton from './FilterButton';
 
 /**
@@ -15,10 +15,12 @@ import FilterButton from './FilterButton';
  *  onFilterPress  {func}    – opens the sort sheet
  */
 export default function SearchBar({ value, onChangeText, placeholder = 'Search Catagories', onFilterPress }) {
+  const Colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <View style={styles.searchContainer}>
-        <Ionicons name="search" size={20} color={Colors.black} style={styles.searchIcon} />
+        <Ionicons name="search" size={20} color={Colors.textPrimary} style={styles.searchIcon} />
         <TextInput
           style={styles.searchInput}
           placeholder={placeholder}
@@ -33,7 +35,7 @@ export default function SearchBar({ value, onChangeText, placeholder = 'Search C
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((Colors) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -63,4 +65,4 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     height: '100%',
   },
-});
+}));

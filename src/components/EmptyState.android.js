@@ -1,8 +1,8 @@
 import React from 'react';
 import { Animated, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors } from '../theme/theme';
-import { emptyStyles } from './emptyStyles';
+import { useColors } from '../theme/theme';
+import { useEmptyStyles } from './emptyStyles';
 import { useEntrance } from '../animations';
 
 const ICONS = {
@@ -16,6 +16,8 @@ const ICONS = {
 
 /** EmptyState — Compose has no empty-screen component, so this is a plain view. iOS uses EmptyState.ios.js. */
 export default function EmptyState({ icon, title, description }) {
+  const Colors = useColors();
+  const emptyStyles = useEmptyStyles();
   const entrance = useEntrance(1);
 
   return (

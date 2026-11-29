@@ -1,7 +1,7 @@
 import { Text, View, TouchableOpacity, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { styles } from "./style";
-import { Colors } from "../../theme/theme";
+import { useStyles } from "./style";
+import { useColors } from '../../theme/theme';
 import Loader from "../../components/Loader";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import Pager from "../../components/Pager";
@@ -26,6 +26,7 @@ const TAP_SLOP = 10; // how far a finger may move, in points, and still count as
 
 // Outside QuizTest so options keep their identity between renders instead of remounting.
 function AnswerOption({ option, index, questionId, selectedIndex, correctOption, quizEnded, isOptionDisabled, onPress }) {
+  const styles = useStyles();
   // By position, not text: two options can read the same.
   const isSelected = selectedIndex[questionId] === index;
   const touchStart = useRef(null);
@@ -77,6 +78,8 @@ function AnswerOption({ option, index, questionId, selectedIndex, correctOption,
 }
 
 export default function QuizTest({ navigation, route }) {
+  const Colors = useColors();
+  const styles = useStyles();
   const { timeLimit, category, difficultyLevel } = route.params;
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [currentOptionSelected, setCurrentOptionSelected] = useState({});
@@ -346,6 +349,7 @@ export default function QuizTest({ navigation, route }) {
 }
 
 const TimerComponent = ({ initialTime, isOptionDisabled, handleNext }) => {
+  const styles = useStyles();
   // Time left is read from a fixed deadline, not counted down tick by tick: timers pause while
   // the app is in the background, but the clock doesn't.
   const [deadline] = useState(() => Date.now() + initialTime * 1000);

@@ -1,7 +1,7 @@
 import React from 'react';
-import { Modal, View, Text, StyleSheet } from 'react-native';
+import { Modal, View, Text } from 'react-native';
 import AppButton from './AppButton';
-import { Colors, FontFamily, FontSize, Radius, Spacing } from '../theme/theme';
+import { FontFamily, FontSize, Radius, Spacing, themed, useColors } from '../theme/theme';
 
 /**
  * ConfirmDialog — the app's one popup card: confirmations, success messages and the quiz score.
@@ -31,6 +31,8 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }) {
+  const Colors = useColors();
+  const styles = useStyles();
   const dismiss = onCancel ?? onConfirm;
 
   return (
@@ -58,7 +60,7 @@ export default function ConfirmDialog({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((Colors) => ({
   overlay: {
     flex: 1,
     backgroundColor: Colors.overlay,
@@ -69,7 +71,7 @@ const styles = StyleSheet.create({
 
   card: {
     width: '100%',
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
     padding: Spacing.lg,
     alignItems: 'center',
@@ -95,4 +97,4 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     marginTop: Spacing.lg,
   },
-});
+}));
