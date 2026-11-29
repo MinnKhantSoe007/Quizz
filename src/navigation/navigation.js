@@ -10,7 +10,6 @@ import QuizTest from "../screen/quizTest/quizTest";
 import CreateAccount from "../screen/createAccount/createAccount";
 import QuizCategory from "../screen/quizCategory/quizCategory";
 import CreateQuiz from "../screen/createQuiz/createQuiz";
-import DetailAccount from "../screen/detailAccount/detailAccount";
 import UpdateAccount from "../screen/updateAccount/updateAccount";
 import StudentAuth from "../screen/auth/studentAuth";
 import UpdateStudentAccount from "../screen/updateAccount/updateStudentAccount";
@@ -35,7 +34,6 @@ export default function NavigationStack() {
         <Stack.Screen name="Auth" component={Auth} />
         <Stack.Screen name="CreateAccount" component={CreateAccount} />
         <Stack.Screen name="CreateQuiz" component={CreateQuiz} />
-        <Stack.Screen name="DetailAccount" component={DetailAccount} />
         <Stack.Screen name="UpdateAccount" component={UpdateAccount} />
         <Stack.Screen name="StudentAuth" component={StudentAuth} />
         <Stack.Screen name="UpdateStudentAccount" component={UpdateStudentAccount} />

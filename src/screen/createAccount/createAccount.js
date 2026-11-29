@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Animated, Text, View, Modal } from 'react-native';
+import { Animated, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendEmailVerification, signOut } from 'firebase/auth';
 import { collection, addDoc, doc, setDoc } from 'firebase/firestore';
@@ -10,6 +10,7 @@ import BackButton from '../../components/BackButton';
 import InputField from '../../components/InputField';
 import AvatarPicker from '../../components/AvatarPicker';
 import Toast from '../../components/Toast';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import { useImagePicker } from '../../hooks/useImagePicker';
 import { useToast } from '../../hooks/useToast';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
@@ -98,7 +99,7 @@ export default function CreateAccount({ navigation, route }) {
         const imageResponse = await fetch(profilePicture);
         const blob = await imageResponse.blob();
         const storageRef = ref(storage, imageName);
-        const uploadTask = await uploadBytes(storageRef, blob);
+        const uploadTask = await uploadBytes(storageRef, blob, { contentType: 'image/jpeg' });
         photoURL = await getDownloadURL(uploadTask.ref);
       }
 
@@ -221,26 +222,16 @@ export default function CreateAccount({ navigation, route }) {
         </Animated.View>
       </KeyboardAwareScrollView>
 
-      <Modal animationType="fade" transparent visible={accModal}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalSuccess}>Successfully Created.</Text>
-            <Text style={styles.modalMessage}>
-              Check your email for the verification process.
-            </Text>
-            <AppButton
-              label="Okay"
-              onPress={() => {
-                setAccModal(false);
-                navigation.goBack();
-              }}
-              variant="filled"
-              style={styles.modalButton}
-              loading={loading}
-            />
-          </View>
-        </View>
-      </Modal>
+      <ConfirmDialog
+        visible={accModal}
+        title="Successfully Created."
+        message="Check your email for the verification process."
+        confirmLabel="Okay"
+        onConfirm={() => {
+          setAccModal(false);
+          navigation.goBack();
+        }}
+      />
 
       <Toast message={toastMessage} />
     </SafeAreaView>

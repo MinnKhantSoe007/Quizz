@@ -11,10 +11,13 @@ import FilterChips from '../../components/FilterChips';
 import FloatingButton from '../../components/FloatingButton';
 import SortSheet from '../../components/SortSheet';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import Toast from '../../components/Toast';
+import { useToast } from '../../hooks/useToast';
 import Loader from '../../components/Loader';
 import EmptyState from '../../components/EmptyState';
 import { Colors } from '../../theme/theme';
 import { authenticateDevice } from '../../utils/localAuth';
+import { deleteCategory } from '../../utils/deleteData';
 
 export default function QuizCategory({ navigation, route }) {
   const { category } = route.params;
@@ -22,6 +25,8 @@ export default function QuizCategory({ navigation, route }) {
   const [levelFilter, setLevelFilter] = useState('');
   const [loading, setLoading] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const { toastMessage, showToast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [sortModalVisible, setSortModalVisible] = useState(false);
   const [sortOption, setSortOption] = useState('');
@@ -52,16 +57,20 @@ export default function QuizCategory({ navigation, route }) {
     });
 
   const handleDeleteCategory = async () => {
+    setDeleting(true);
     try {
       if (!(await authenticateDevice('Authenticate to delete this category'))) {
         setDeleteModalVisible(false);
-        return alert('Authentication failed. Category not deleted.');
+        return showToast('Authentication failed. Category not deleted.');
       }
-      await deleteDoc(doc(firestore, 'categories', category.id));
+      await deleteCategory(firestore, category.id);
+      setDeleteModalVisible(false);
       navigation.goBack();
     } catch (error) {
       setDeleteModalVisible(false);
-      alert('Failed to delete category. Please try again later.');
+      showToast('Failed to delete category. Please try again later.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -70,11 +79,11 @@ export default function QuizCategory({ navigation, route }) {
     setQuizToDelete(null);
     try {
       if (!(await authenticateDevice('Authenticate to delete this question'))) {
-        return alert('Authentication failed. Question not deleted.');
+        return showToast('Authentication failed. Question not deleted.');
       }
       await deleteDoc(doc(firestore, 'categories', category.id, 'quizzes', quiz.id));
     } catch (error) {
-      alert('Failed to delete question. Please try again later.');
+      showToast('Failed to delete question. Please try again later.');
     }
   };
 
@@ -177,12 +186,15 @@ export default function QuizCategory({ navigation, route }) {
 
       <ConfirmDialog
         visible={deleteModalVisible}
-        message="All quizzes in this category will be deleted."
+        message="All quizzes and player results in this category will be deleted."
+        loading={deleting}
         confirmLabel="Delete"
         destructive
         onConfirm={handleDeleteCategory}
         onCancel={() => setDeleteModalVisible(false)}
       />
+
+      <Toast message={toastMessage} />
     </SafeAreaView>
   );
 }

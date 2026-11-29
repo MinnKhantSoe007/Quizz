@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { FlatList, Alert, View } from "react-native";
+import { FlatList, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { styles } from "./style";
 import { FIREBASE_FIRESTORE as firestore } from "../../../firebaseConfig";
 import { collection, doc, onSnapshot } from "firebase/firestore";
 import { authenticateDevice } from "../../utils/localAuth";
 import ScreenHeader from '../../components/ScreenHeader';
+import Toast from '../../components/Toast';
+import { useToast } from '../../hooks/useToast';
 import CategoryCard from "../../components/CategoryCard";
 import FloatingButton from '../../components/FloatingButton';
 import SortSheet from "../../components/SortSheet";
@@ -23,6 +25,7 @@ export default function Level({ navigation, route }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortModalVisible, setSortModalVisible] = useState(false);
   const [sortOption, setSortOption] = useState("");
+  const { toastMessage, showToast } = useToast();
 
   useEffect(() => {
     setLoading(true);
@@ -103,10 +106,7 @@ export default function Level({ navigation, route }) {
           category,
         });
       } else {
-        Alert.alert(
-          "Authentication Failed",
-          "You need to authenticate to play.",
-        );
+        showToast("You need to authenticate to play.");
       }
     } else {
       navigation.navigate("QuizTest", { difficultyLevel, timeLimit, category });
@@ -187,6 +187,8 @@ export default function Level({ navigation, route }) {
         onSelect={handleSort}
         onClear={clearSort}
       />
+
+      <Toast message={toastMessage} />
     </SafeAreaView>
   );
 }

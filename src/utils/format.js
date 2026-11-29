@@ -21,3 +21,13 @@ export function parseDateTime(value) {
 
 export const formatShortDateTime = (date) =>
   date.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+/** Whole seconds until `deadline` (ms since epoch), never negative. */
+export const secondsLeft = (deadline, now = Date.now()) => Math.max(0, Math.ceil((deadline - now) / 1000));
+
+/**
+ * When a quiz result was recorded, as ms since epoch. Newer results have a `createdAt` timestamp;
+ * older ones only have locale text in `date`. Unreadable dates give 0, so they sort first.
+ */
+export const historyTime = (entry) =>
+  entry.createdAt?.toMillis() ?? parseDateTime(entry.date)?.getTime() ?? 0;

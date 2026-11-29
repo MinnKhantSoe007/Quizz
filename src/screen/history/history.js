@@ -2,13 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { Text, ScrollView, View, Dimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
-import { getDocs, collection } from 'firebase/firestore';
+import { getDocs, collection, query, where } from 'firebase/firestore';
 import { LineChart } from 'react-native-chart-kit';
 import ScreenHeader from '../../components/ScreenHeader';
 import Loader from '../../components/Loader';
 import EmptyState from '../../components/EmptyState';
 import SelectField from '../../components/SelectField';
-import { fetchAllPlayers } from '../../utils/fetchAllPlayers';
+import { fetchCategoryPlayers } from '../../utils/fetchCategoryPlayers';
+import { historyTime } from '../../utils/format';
 import { Colors } from '../../theme/theme';
 import { styles } from './style';
 
@@ -31,9 +32,9 @@ export default function History({ navigation, route }) {
     const loadPlayers = async () => {
       setLoading(true);
       try {
-        const allPlayers = await fetchAllPlayers(firestore);
-        setPlayers(allPlayers);
-        if (allPlayers.length > 0) setSelectedPlayer(allPlayers[0]);
+        const categoryPlayers = await fetchCategoryPlayers(firestore, category.id);
+        setPlayers(categoryPlayers);
+        if (categoryPlayers.length > 0) setSelectedPlayer(categoryPlayers[0]);
       } catch (error) {
         console.error('Error fetching players:', error);
       }
@@ -41,23 +42,26 @@ export default function History({ navigation, route }) {
     };
 
     loadPlayers();
-  }, [isGuest]);
+  }, [isGuest, category?.id]);
 
   useEffect(() => {
     if (isGuest && !selectedPlayer) return;
 
     const fetchHistory = async () => {
-      const querySnapshot = await getDocs(collection(firestore, 'history'));
-      const historyData = querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-
+      // Matched by account ID: older results keep the name used before a rename.
       const uidToFilter = isGuest ? selectedPlayer.id : studentUid;
 
-      const filteredData = historyData.filter((item) =>
-        // Matched by account ID only: older results keep the name used before a rename.
-        item.studentUid === uidToFilter &&
-        item.categoryName === category?.title &&
-        item.difficultyLevel === selectedLevel
-      );
+      // Both filters are required: the rules reject any wider history query.
+      const querySnapshot = await getDocs(query(
+        collection(firestore, 'history'),
+        where('studentUid', '==', uidToFilter),
+        where('categoryId', '==', category.id)
+      ));
+
+      const filteredData = querySnapshot.docs
+        .map((doc) => ({ id: doc.id, ...doc.data() }))
+        .filter((item) => item.difficultyLevel === selectedLevel)
+        .sort((a, b) => historyTime(a) - historyTime(b)); // Oldest first
 
       setHistory(filteredData);
 
@@ -71,7 +75,11 @@ export default function History({ navigation, route }) {
 
     setLoading(true);
     fetchHistory()
-      .catch((error) => console.error('Error fetching history:', error))
+      .catch((error) => {
+        console.error('Error fetching history:', error);
+        setHistory([]);
+        setAveragePercent(0);
+      })
       .finally(() => setLoading(false));
   }, [category?.id, selectedLevel, selectedPlayer, isGuest, studentName, studentUid]);
 
@@ -88,7 +96,10 @@ export default function History({ navigation, route }) {
   };
 
   const chartData = {
-    labels: history.map(item => item.date.split(',')[0]),
+    labels: history.map((item) => {
+      const time = historyTime(item);
+      return time ? new Date(time).toLocaleDateString() : (item.date?.split(',')[0] ?? '');
+    }),
     datasets: [
       {
         data: history.map(item => item.percent),
@@ -105,7 +116,7 @@ export default function History({ navigation, route }) {
       <ScrollView showsVerticalScrollIndicator={false}>
         {isGuest && (
           players.length === 0 && !loading ? (
-            <EmptyState icon="player" title="No players yet" />
+            <EmptyState icon="player" title="No players yet" description="Players appear after they finish a quiz here." />
           ) : (
             <SelectField
               label="Player :"
@@ -129,7 +140,7 @@ export default function History({ navigation, route }) {
 
         {loading ? (
           <Loader style={styles.loader} />
-        ) : history.length === 0 ? (
+        ) : isGuest && players.length === 0 ? null : history.length === 0 ? (
           <EmptyState icon="history" title="No results yet" description="Scores appear after a quiz is played." />
         ) : (
           <View style={styles.card}>

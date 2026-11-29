@@ -129,6 +129,15 @@ export default function CreateQuiz({ route, navigation }) {
       );
       return showToast('Add at least two options and pick a filled one as correct.');
     }
+    // The correct answer is saved as text, so two identical options couldn't be told apart.
+    const trimmed = options.map((option) => option.trim());
+    const repeated = trimmed.flatMap((option, index) =>
+      option && trimmed.indexOf(option) !== index ? [`option${index}`] : []
+    );
+    if (repeated.length) {
+      shaker.shake(...repeated);
+      return showToast('Each option must be different.');
+    }
     if (startTime && endTime && endTime <= startTime) {
       shaker.shake('time');
       return showToast('End time must be greater than start time.');

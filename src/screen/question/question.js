@@ -10,7 +10,7 @@ import { Animated,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { getAuth, onAuthStateChanged, signOut, deleteUser } from 'firebase/auth';
+import { getAuth, onAuthStateChanged, signOut } from 'firebase/auth';
 import {
   collection,
   onSnapshot,
@@ -18,7 +18,6 @@ import {
   query,
   getDocs,
   addDoc,
-  writeBatch,
 } from 'firebase/firestore';
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
 import AppButton from '../../components/AppButton';
@@ -37,6 +36,7 @@ import { useToast } from '../../hooks/useToast';
 import { Colors } from '../../theme/theme';
 import { forgetRole } from '../../utils/session';
 import { authenticateDevice } from '../../utils/localAuth';
+import { deleteAccount } from '../../utils/deleteAccount';
 import { styles } from './style';
 import { useShake } from '../../animations';
 
@@ -51,6 +51,7 @@ export default function Question({ navigation }) {
   const [deckName, setDeckName] = useState('');
   const [creating, setCreating] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [signOutModalVisible, setSignOutModalVisible] = useState(false);
   const auth = getAuth();
   const { toastMessage, showToast } = useToast();
@@ -143,30 +144,22 @@ export default function Question({ navigation }) {
   };
 
   const handleConfirmDelete = async () => {
+    setDeleting(true);
     try {
       if (!(await authenticateDevice('Authenticate to delete your account'))) {
         setDeleteModalVisible(false);
         return showToast('Authentication failed. Account not deleted.');
       }
 
-      const user = auth.currentUser;
-      const categoriesQuery = query(
-        collection(firestore, 'categories'),
-        where('creatorUid', '==', user.uid)
-      );
-      const categoriesSnapshot = await getDocs(categoriesQuery);
-
-      const batch = writeBatch(firestore);
-      categoriesSnapshot.forEach((docSnap) => batch.delete(docSnap.ref));
-      await batch.commit();
-      await deleteUser(user);
-      await forgetRole();
+      await deleteAccount(auth.currentUser);
 
       setDeleteModalVisible(false);
       navigation.popTo('Home');
     } catch (error) {
       setDeleteModalVisible(false);
       showToast(error.message);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -322,6 +315,7 @@ export default function Question({ navigation }) {
       <ConfirmDialog
         visible={deleteModalVisible}
         message="All data including your account will be deleted."
+        loading={deleting}
         confirmLabel="Delete"
         destructive
         onConfirm={handleConfirmDelete}

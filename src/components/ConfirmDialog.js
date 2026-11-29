@@ -1,47 +1,56 @@
 import React from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Modal, View, Text, StyleSheet } from 'react-native';
+import AppButton from './AppButton';
 import { Colors, FontFamily, FontSize, Radius, Spacing } from '../theme/theme';
 
 /**
- * ConfirmDialog — shared "Are you sure?" confirm card, used for actions like
- * deleting a profile or signing out.
+ * ConfirmDialog — the app's one popup card: confirmations, success messages and the quiz score.
+ * With `onCancel` it asks a question (two buttons); without it, it just informs (one button).
  *
  * Props:
  *  visible       {bool}    – dialog visibility
- *  title         {string}  – heading (default: 'Are you sure?')
+ *  title         {string}  – heading (default: 'Are you sure?'); null hides it
  *  message       {string}  – supporting text
- *  confirmLabel  {string}  – confirm button text (default: 'Confirm')
+ *  children      {node}    – extra content, shown above the title
+ *  confirmLabel  {string}  – main button text (default: 'OK')
  *  cancelLabel   {string}  – cancel button text (default: 'Cancel')
- *  destructive   {bool}    – colors the confirm label red
- *  onConfirm     {func}    – confirm handler
- *  onCancel      {func}    – cancel / backdrop dismiss handler
+ *  destructive   {bool}    – colors the main button red
+ *  loading       {bool}    – confirm is running: shows a spinner and blocks every button and dismissal
+ *  onConfirm     {func}    – main button handler; also handles Android Back when there is no onCancel
+ *  onCancel      {func}    – cancel handler, also used by Android Back
  */
 export default function ConfirmDialog({
   visible,
   title = 'Are you sure?',
   message,
-  confirmLabel = 'Confirm',
+  children,
+  confirmLabel = 'OK',
   cancelLabel = 'Cancel',
   destructive = false,
+  loading = false,
   onConfirm,
   onCancel,
 }) {
+  const dismiss = onCancel ?? onConfirm;
+
   return (
-    <Modal animationType="fade" transparent visible={visible} onRequestClose={onCancel}>
+    <Modal animationType="fade" transparent visible={visible} onRequestClose={loading ? undefined : dismiss}>
       <View style={styles.overlay}>
         <View style={styles.card}>
-          <Text style={styles.title}>{title}</Text>
+          {children}
+          {title ? <Text style={styles.title}>{title}</Text> : null}
           {message ? <Text style={styles.message}>{message}</Text> : null}
 
           <View style={styles.actions}>
-            <TouchableOpacity onPress={onConfirm} activeOpacity={0.75}>
-              <Text style={[styles.actionText, destructive && styles.destructiveText]}>
-                {confirmLabel}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={onCancel} activeOpacity={0.75}>
-              <Text style={styles.actionText}>{cancelLabel}</Text>
-            </TouchableOpacity>
+            <AppButton
+              label={confirmLabel}
+              onPress={onConfirm}
+              loading={loading}
+              color={destructive ? Colors.error : Colors.primary}
+            />
+            {onCancel ? (
+              <AppButton label={cancelLabel} onPress={onCancel} variant="outline" disabled={loading} />
+            ) : null}
           </View>
         </View>
       </View>
@@ -70,29 +79,20 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bold,
     fontSize: FontSize.lg,
     color: Colors.textPrimary,
+    textAlign: 'center',
     marginBottom: Spacing.sm,
   },
 
   message: {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.md,
-    color: Colors.textPrimary,
+    color: Colors.textSecondary,
     textAlign: 'center',
-    marginBottom: Spacing.lg,
   },
 
   actions: {
-    flexDirection: 'row',
-    gap: Spacing.xl,
-  },
-
-  actionText: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.md,
-    color: Colors.textPrimary,
-  },
-
-  destructiveText: {
-    color: Colors.error,
+    alignSelf: 'stretch', // AppButton fills the width it's given
+    gap: Spacing.sm,
+    marginTop: Spacing.lg,
   },
 });

@@ -1,28 +1,34 @@
-import { Text, View, TouchableOpacity, Modal, Image, Animated, ScrollView } from "react-native";
+import { Text, View, TouchableOpacity, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { styles } from "./style";
 import { Colors } from "../../theme/theme";
 import Loader from "../../components/Loader";
+import ConfirmDialog from "../../components/ConfirmDialog";
+import Pager from "../../components/Pager";
+import ResultSummary from "./ResultSummary";
 import QuizProgress from "../../components/QuizProgress";
-import React, { useState, useEffect } from "react";
-import { ImageResource } from "../../resource/imageResource";
+import React, { useState, useEffect, useRef } from "react";
 import { TouchableRipple } from "react-native-paper";
 import { Ionicons, Entypo } from '@expo/vector-icons';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from "expo-audio";
 import { Music } from "../../resource/music";
 import { FIREBASE_FIRESTORE as firestore } from "../../../firebaseConfig";
-import { collection, query, where, onSnapshot, doc, addDoc } from "firebase/firestore";
+import { collection, query, where, onSnapshot, doc, addDoc, serverTimestamp } from "firebase/firestore";
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { parseDateTime } from '../../utils/format';
+import { parseDateTime, secondsLeft } from '../../utils/format';
 
 // Outside the component: React Compiler rejects assigning to a hook's return value inside it.
 const loopForever = (player) => {
   player.loop = true;
 };
 
+const TAP_SLOP = 10; // how far a finger may move, in points, and still count as a tap
+
 // Outside QuizTest so options keep their identity between renders instead of remounting.
-function AnswerOption({ option, index, questionId, selectedOption, correctOption, quizEnded, isOptionDisabled, onPress }) {
-  const isSelected = selectedOption[questionId] === option;
+function AnswerOption({ option, index, questionId, selectedIndex, correctOption, quizEnded, isOptionDisabled, onPress }) {
+  // By position, not text: two options can read the same.
+  const isSelected = selectedIndex[questionId] === index;
+  const touchStart = useRef(null);
   const isCorrect = correctOption === option;
 
   if (!option) {
@@ -45,7 +51,18 @@ function AnswerOption({ option, index, questionId, selectedOption, correctOption
 
   return (
     <TouchableRipple
-      onPress={() => onPress(option, questionId)}
+      onPressIn={({ nativeEvent }) => {
+        touchStart.current = nativeEvent;
+      }}
+      // The native pager doesn't cancel the press when it takes over a drag, so a swipe that
+      // starts on an answer would also pick it. A press whose finger travelled isn't a tap.
+      onPress={({ nativeEvent }) => {
+        const start = touchStart.current;
+        const travelled = start
+          ? Math.hypot(nativeEvent.pageX - start.pageX, nativeEvent.pageY - start.pageY)
+          : 0;
+        if (!(travelled > TAP_SLOP)) onPress(index, questionId);
+      }}
       borderless
       disabled={isOptionDisabled}
       style={styles.rippleWrapper}
@@ -71,22 +88,6 @@ export default function QuizTest({ navigation, route }) {
   const [quizEnded, setQuizEnded] = useState(false);
   const currentQuestion = questions[currentQuestionIndex];
   const isLastQuestion = currentQuestionIndex === questions.length - 1;
-  const [direction, setDirection] = useState(1); // 1 = advancing, -1 = going back
-  const [cardAnim] = useState(() => new Animated.Value(1));
-
-  useEffect(() => {
-    cardAnim.setValue(0);
-    Animated.timing(cardAnim, {
-      toValue: 1,
-      duration: 220,
-      useNativeDriver: true,
-    }).start();
-  }, [currentQuestionIndex, cardAnim]);
-
-  const cardTranslateX = cardAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [direction * 24, 0],
-  });
 
   useEffect(() => {
     const fetchData = async () => {
@@ -136,9 +137,9 @@ export default function QuizTest({ navigation, route }) {
     }
   };
 
-  const validateAnswer = (selectedOption, questionId) => {
+  const validateAnswer = (optionIndex, questionId) => {
     if (quizEnded) return; // Do not allow changes after the quiz ends
-    setCurrentOptionSelected((prevSelected) => ({ ...prevSelected, [questionId]: selectedOption }));
+    setCurrentOptionSelected((prevSelected) => ({ ...prevSelected, [questionId]: optionIndex }));
   };
 
   // Memoized by React Compiler. The end-time interval below depends on that: if this changed
@@ -148,33 +149,33 @@ export default function QuizTest({ navigation, route }) {
 
     setIsOptionDisabled(true);
     setQuizEnded(true);
+    setBackModal(false); // iOS shows one modal at a time, and time can run out while asking to leave
     setScoreModal(true);
 
     // Calculate the score
     let totalScore = 0;
     questions.forEach((question) => {
-      if (question.correct_option == currentOptionSelected[question.id]) {
+      const picked = question.options.filter(Boolean)[currentOptionSelected[question.id]]; // as displayed
+      if (question.correct_option == picked) {
         totalScore += question.score;
       }
     });
     setScore(totalScore);
 
-    // Retrieve user information from AsyncStorage
+    // Only signed-in players' results are saved: nobody can read a guest's.
     const studentUid = await AsyncStorage.getItem('studentUid');
+    if (!studentUid || studentUid === 'guest') return;
     const studentName = await AsyncStorage.getItem('studentName');
 
     // Calculate percent score
     const totalPossibleScore = questions.reduce((total, question) => total + question.score, 0);
     const percentScore = Math.round((totalScore / totalPossibleScore) * 100);
 
-    // Get current date
-    const currentDate = new Date().toLocaleString();
-
     // Prepare the history data
     const historyData = {
       studentName,
       studentUid,
-      date: currentDate,
+      createdAt: serverTimestamp(),
       categoryName: category?.title,
       categoryId: category?.id, // Assuming category has a name property
       difficultyLevel,
@@ -185,7 +186,6 @@ export default function QuizTest({ navigation, route }) {
       // Add the history data to Firestore
       const historyRef = collection(firestore, 'history');
       await addDoc(historyRef, historyData);
-      console.log('History data added:', historyData);
     } catch (error) {
       console.error('Error adding history data:', error);
     }
@@ -208,7 +208,6 @@ export default function QuizTest({ navigation, route }) {
   };
 
   const goToPrevious = () => {
-    setDirection(-1);
     setCurrentQuestionIndex((index) => Math.max(0, index - 1));
   };
 
@@ -217,91 +216,45 @@ export default function QuizTest({ navigation, route }) {
       endQuiz();
       return;
     }
-    setDirection(1);
     setCurrentQuestionIndex((index) => Math.min(questions.length - 1, index + 1));
   };
 
-  const renderModal = () => {
-    // Calculate the total score
-    const totalScore = questions.reduce((total, question) => total + question.score, 0);
+  const renderQuestion = (index) => {
+    const question = questions[index];
+
     return (
-      <View>
-        <Modal animationType="slide" transparent={true} visible={scoreModal}>
-          <View style={styles.centeredView}>
-            <View style={styles.modalView}>
-              {score > totalScore / 2 ? (
-                <View style={styles.img_container}>
-                  <Image source={ImageResource.logo.congraz_logo} style={styles.img_congraz} resizeMode="contain" />
-                  <Text style={styles.result_text}>Congratulations</Text>
-                </View>
-              ) : (
-                <View style={styles.img_container}>
-                  <Image source={ImageResource.logo.loose_logo} style={styles.img_congraz} resizeMode="contain" />
-                  <Text style={styles.result_text}>You Lose</Text>
-                </View>
-              )}
-              <View style={{ flexDirection: 'row' }}>
-                <Text style={styles.scoreText(score > totalScore / 2)}>
-                  {score} / {totalScore}
-                </Text>
-              </View>
-              <TouchableOpacity onPress={goHome}>
-                <Text style={styles.result_button}>See Results</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
-      </View>
+      <>
+        <View style={styles.metaRow}>
+          <Text style={styles.questionCount}>
+            Question: {index + 1}/{questions.length}
+          </Text>
+          <Text style={styles.levelText}>Level : {difficultyLevel}</Text>
+        </View>
+
+        <Text style={styles.questionText}>{question.question}</Text>
+
+        <ScrollView style={styles.optionsScroll} showsVerticalScrollIndicator={false}>
+          {question.options.filter(Boolean).map((option, optionIndex) => (
+            <AnswerOption
+              key={optionIndex}
+              option={option}
+              index={optionIndex}
+              questionId={question.id}
+              selectedIndex={currentOptionSelected}
+              correctOption={question.correct_option}
+              quizEnded={quizEnded}
+              isOptionDisabled={isOptionDisabled}
+              onPress={validateAnswer}
+            />
+          ))}
+
+          {quizEnded && question.reason ? <Text style={styles.reasonText}>{question.reason}</Text> : null}
+        </ScrollView>
+      </>
     );
   };
 
-  const renderBackModal = () => {
-
-    return (
-
-      <View>
-        <Modal
-          animationType="slide"
-          transparent={true}
-          visible={backModal}
-        >
-          <View style={styles.centeredView}>
-            <View style={styles.modalView}>
-
-              <Text style={styles.sure_text}>
-                Are You Sure ?
-              </Text>
-
-              {quizEnded ?
-                <Text style={styles.loose_text}>
-                  You can't see the correct answer and reasons again.
-                </Text> :
-                <Text style={styles.loose_text}>
-                  You will loose all your progress.
-                </Text>
-              }
-
-              <View style={{ flexDirection: 'row' }}>
-
-                <TouchableOpacity onPress={() => navigation.popTo("Category")}>
-                  <Text style={styles.yes}>
-                    Yes
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity onPress={() => setBackModal(false)}>
-                  <Text style={styles.no}>
-                    No
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
-      </View>
-    )
-  };
-
+  const totalPossible = questions.reduce((total, question) => total + question.score, 0);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -327,40 +280,16 @@ export default function QuizTest({ navigation, route }) {
         <Loader />
       ) : (
         <>
-          <Animated.View
-            style={[styles.card, { opacity: cardAnim, transform: [{ translateX: cardTranslateX }] }]}
-          >
+          <View style={styles.card}>
             <TimerComponent initialTime={timeLimit * 60} isOptionDisabled={isOptionDisabled} handleNext={endQuiz} />
 
-            <View style={styles.metaRow}>
-              <Text style={styles.questionCount}>
-                Question: {currentQuestionIndex + 1}/{questions.length}
-              </Text>
-              <Text style={styles.levelText}>Level : {difficultyLevel}</Text>
-            </View>
-
-            <Text style={styles.questionText}>{currentQuestion.question}</Text>
-
-            <ScrollView style={styles.optionsScroll} showsVerticalScrollIndicator={false}>
-              {currentQuestion.options.filter(Boolean).map((option, index) => (
-                <AnswerOption
-                  key={index}
-                  option={option}
-                  index={index}
-                  questionId={currentQuestion.id}
-                  selectedOption={currentOptionSelected}
-                  correctOption={currentQuestion.correct_option}
-                  quizEnded={quizEnded}
-                  isOptionDisabled={isOptionDisabled}
-                  onPress={validateAnswer}
-                />
-              ))}
-
-              {quizEnded && currentQuestion.reason ? (
-                <Text style={styles.reasonText}>{currentQuestion.reason}</Text>
-              ) : null}
-            </ScrollView>
-          </Animated.View>
+            <Pager
+              page={currentQuestionIndex}
+              count={questions.length}
+              onPageChange={setCurrentQuestionIndex}
+              renderPage={renderQuestion}
+            />
+          </View>
 
           <View style={styles.navRow}>
             {currentQuestionIndex > 0 ? (
@@ -393,26 +322,49 @@ export default function QuizTest({ navigation, route }) {
         </>
       )}
 
-      {renderModal()}
-      {renderBackModal()}
+      <ConfirmDialog visible={scoreModal} title={null} confirmLabel="See Results" onConfirm={goHome}>
+        <ResultSummary score={score} total={totalPossible} />
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        visible={backModal}
+        message={
+          quizEnded
+            ? "You can't see the correct answers and reasons again."
+            : 'You will lose all your progress.'
+        }
+        confirmLabel="Leave"
+        destructive
+        onConfirm={() => {
+          setBackModal(false);
+          navigation.popTo('Category');
+        }}
+        onCancel={() => setBackModal(false)}
+      />
     </SafeAreaView>
   );
 }
 
 const TimerComponent = ({ initialTime, isOptionDisabled, handleNext }) => {
+  // Time left is read from a fixed deadline, not counted down tick by tick: timers pause while
+  // the app is in the background, but the clock doesn't.
+  const [deadline] = useState(() => Date.now() + initialTime * 1000);
   const [remainingTime, setRemainingTime] = useState(initialTime);
 
   useEffect(() => {
-    let timer;
-    if (remainingTime > 0 && !isOptionDisabled) {
-      timer = setTimeout(() => {
-        setRemainingTime(remainingTime - 1);
-      }, 1000);
-    } else if (remainingTime === 0) {
-      handleNext();
-    }
-    return () => clearTimeout(timer);
-  }, [remainingTime, isOptionDisabled]);
+    if (isOptionDisabled) return undefined;
+
+    const timer = setInterval(() => {
+      const left = secondsLeft(deadline);
+      setRemainingTime(left);
+      if (left === 0) {
+        clearInterval(timer);
+        handleNext();
+      }
+    }, 250);
+
+    return () => clearInterval(timer);
+  }, [deadline, isOptionDisabled, handleNext]); // handleNext changes with the answers, so none are lost
 
   const minutes = Math.floor(remainingTime / 60);
   const seconds = remainingTime % 60;

@@ -108,7 +108,7 @@ export default function Category({ navigation }) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.welcomeText}>Welcome{studentName ? ` ${studentName}` : ''}!</Text>
+        <Text style={styles.welcomeText}>Welcome!</Text>
         <DropdownMenu
           items={[
             ...(studentName && studentName !== 'guest'

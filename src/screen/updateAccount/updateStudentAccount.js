@@ -4,7 +4,6 @@ import { Animated,
   View,
   Image,
   KeyboardAvoidingView,
-  Alert,
   ScrollView,
   Platform,
 } from 'react-native';
@@ -15,6 +14,7 @@ import AppButton from '../../components/AppButton';
 import BackButton from '../../components/BackButton';
 import InputField from '../../components/InputField';
 import Toast from '../../components/Toast';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import { ImageResource } from '../../resource/imageResource';
 import { useToast } from '../../hooks/useToast';
 import { styles } from './updateStudentAccountStyle';
@@ -25,6 +25,7 @@ export default function UpdateStudentAccount({ navigation }) {
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [updating, setUpdating] = useState(false);
+  const [updated, setUpdated] = useState(false);
   const { toastMessage, showToast } = useToast();
   const shaker = useShake();
 
@@ -45,7 +46,7 @@ export default function UpdateStudentAccount({ navigation }) {
       const user = auth.currentUser;
       await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, currentPassword));
       await updatePassword(user, newPassword);
-      Alert.alert('Success', 'Password updated', [{ text: 'OK', onPress: () => navigation.goBack() }]);
+      setUpdated(true);
     } catch (error) {
       if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password') shaker.shake('current');
       showToast(
@@ -121,6 +122,16 @@ export default function UpdateStudentAccount({ navigation }) {
               />
         </KeyboardAvoidingView>
       </ScrollView>
+
+      <ConfirmDialog
+        visible={updated}
+        title="Success"
+        message="Password updated"
+        onConfirm={() => {
+          setUpdated(false);
+          navigation.goBack();
+        }}
+      />
 
       <Toast message={toastMessage} />
     </SafeAreaView>
