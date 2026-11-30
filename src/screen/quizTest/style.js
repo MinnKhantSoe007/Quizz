@@ -2,6 +2,10 @@ import { Shadow, FontFamily, FontSize, Radius, Spacing, themed } from '../../the
 
 export const useStyles = themed((Colors) => ({
 
+    question: {
+        flex: 1,
+    },
+
     container: {
         flex: 1,
         backgroundColor: Colors.background,

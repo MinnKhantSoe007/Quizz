@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { Animated,
+import { ScrollView, Animated,
   Text,
   View,
   Image,
   TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { FIREBASE_AUTH as auth } from '../../../firebaseConfig';
@@ -16,10 +15,10 @@ import AppButton from '../../components/AppButton';
 import BackButton from '../../components/BackButton';
 import InputField from '../../components/InputField';
 import Toast from '../../components/Toast';
+import ForgotPasswordSheet from '../../components/ForgotPasswordSheet';
 import { useToast } from '../../hooks/useToast';
 import { forgetRole, rememberRole } from '../../utils/session';
 import { useStyles } from './studentAuthStyle';
-import { Spacing } from '../../theme/theme';
 import { useEntrance, useShake } from '../../animations';
 
 export default function StudentAuth({ navigation }) {
@@ -27,6 +26,7 @@ export default function StudentAuth({ navigation }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [forgotVisible, setForgotVisible] = useState(false);
   const { toastMessage, showToast } = useToast();
   const shaker = useShake();
   // Parts: logo, title, form, other ways in.
@@ -77,9 +77,8 @@ export default function StudentAuth({ navigation }) {
     <SafeAreaView style={styles.container}>
       <BackButton disabled={loading} fallbackRoute="Home" />
 
-      <KeyboardAwareScrollView
-        enableOnAndroid
-        extraScrollHeight={Spacing.xxl * 2}
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -125,7 +124,7 @@ export default function StudentAuth({ navigation }) {
           </Animated.View>
 
           <TouchableOpacity
-            onPress={() => navigation.navigate('ForgotPassword')}
+            onPress={() => setForgotVisible(true)}
             style={styles.forgotLink}
           >
             <Text style={styles.forgotText}>Forgot Password?</Text>
@@ -157,7 +156,15 @@ export default function StudentAuth({ navigation }) {
             disabled={loading}
           />
         </Animated.View>
-      </KeyboardAwareScrollView>
+      </ScrollView>
+
+      <ForgotPasswordSheet
+        visible={forgotVisible}
+        email={email}
+        onChangeEmail={setEmail}
+        onClose={() => setForgotVisible(false)}
+        onSent={() => showToast('Reset link sent. Check your email.')}
+      />
 
       <Toast message={toastMessage} />
     </SafeAreaView>

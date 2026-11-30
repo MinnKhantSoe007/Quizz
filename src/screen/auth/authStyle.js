@@ -36,6 +36,17 @@ export const useStyles = themed((Colors) => ({
     marginBottom: Spacing.xl,
   },
 
+  forgotLink: {
+    alignSelf: 'flex-start',
+    marginBottom: Spacing.lg,
+  },
+
+  forgotText: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.sm,
+    color: Colors.link,
+  },
+
   dividerRow: {
     flexDirection: 'row',
     alignItems: 'center',

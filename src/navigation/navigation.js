@@ -15,7 +15,6 @@ import CreateQuiz from "../screen/createQuiz/createQuiz";
 import UpdateAccount from "../screen/updateAccount/updateAccount";
 import StudentAuth from "../screen/auth/studentAuth";
 import UpdateStudentAccount from "../screen/updateAccount/updateStudentAccount";
-import ForgotPassword from "../screen/auth/forgotPassword";
 import History from "../screen/history/history";
 
 const Stack = createNativeStackNavigator();
@@ -46,7 +45,6 @@ export default function NavigationStack() {
         <Stack.Screen name="UpdateAccount" component={UpdateAccount} />
         <Stack.Screen name="StudentAuth" component={StudentAuth} />
         <Stack.Screen name="UpdateStudentAccount" component={UpdateStudentAccount} />
-        <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
         <Stack.Screen name="History" component={History} />
 
       </Stack.Navigator>

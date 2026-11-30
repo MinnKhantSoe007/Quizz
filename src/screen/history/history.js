@@ -1,23 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { Text, ScrollView, View, Dimensions } from "react-native";
+import { Text, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
 import { getDocs, collection, query, where } from 'firebase/firestore';
-import { LineChart } from 'react-native-chart-kit';
+import HistoryChart from '../../components/HistoryChart';
 import ScreenHeader from '../../components/ScreenHeader';
 import Loader from '../../components/Loader';
 import EmptyState from '../../components/EmptyState';
 import SelectField from '../../components/SelectField';
 import { fetchCategoryPlayers } from '../../utils/fetchCategoryPlayers';
 import { historyTime } from '../../utils/format';
-import { useColors } from '../../theme/theme';
 import { useStyles } from './style';
 
 export default function History({ navigation, route }) {
-  const Colors = useColors();
   const styles = useStyles();
 
-  const screenWidth = Dimensions.get("window").width;
   const { studentName, studentUid, category, filteredCategories } = route?.params;
   const isGuest = studentName === "guest";
   const [levels] = useState(isGuest ? filteredCategories : filteredCategories.map(item => item.level));
@@ -85,31 +82,13 @@ export default function History({ navigation, route }) {
       .finally(() => setLoading(false));
   }, [category?.id, selectedLevel, selectedPlayer, isGuest, studentName, studentUid]);
 
-  const chartConfig = {
-    backgroundGradientFrom: Colors.white,
-    backgroundGradientFromOpacity: 0,
-    backgroundGradientTo: Colors.white,
-    backgroundGradientToOpacity: 0,
-    color: (opacity = 1) => `rgba(${Colors.chartLine}, ${opacity})`,
-    labelColor: (opacity = 1) => `rgba(${Colors.chartLabel}, ${opacity})`,
-    strokeWidth: 2,
-    barPercentage: 0.5,
-    useShadowColorFromDataset: false,
-  };
-
-  const chartData = {
-    labels: history.map((item) => {
-      const time = historyTime(item);
-      return time ? new Date(time).toLocaleDateString() : (item.date?.split(',')[0] ?? '');
-    }),
-    datasets: [
-      {
-        data: history.map(item => item.percent),
-        color: (opacity = 1) => `rgba(${Colors.chartLine}, ${opacity})`,
-        strokeWidth: 2,
-      },
-    ],
-  };
+  const chartPoints = history.map((item) => {
+    const time = historyTime(item);
+    return {
+      label: time ? new Date(time).toLocaleDateString() : (item.date?.split(',')[0] ?? ''),
+      percent: item.percent,
+    };
+  });
 
   return (
     <SafeAreaView style={styles.container}>
@@ -149,16 +128,7 @@ export default function History({ navigation, route }) {
             <Text style={styles.overallLabel}>Overall Percentage</Text>
             <Text style={styles.overallPercent}>{averagePercent}%</Text>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <LineChart
-                data={chartData}
-                width={history.length === 1 ? screenWidth : screenWidth * history.length * 0.5}
-                height={280}
-                verticalLabelRotation={30}
-                chartConfig={chartConfig}
-                bezier
-              />
-            </ScrollView>
+            <HistoryChart points={chartPoints} />
           </View>
         )}
       </ScrollView>

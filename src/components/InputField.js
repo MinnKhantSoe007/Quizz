@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, TextInput } from 'react-native';
 import { FontFamily, FontSize, Radius, Spacing, themed, useColors } from '../theme/theme';
 
@@ -17,11 +17,14 @@ export default function InputField({
 }) {
   const Colors = useColors();
   const styles = useStyles();
+  const [focused, setFocused] = useState(false);
   return (
     <View style={[styles.wrapper, style]}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
       <TextInput
-        style={[styles.input, inputStyle]}
+        style={[styles.input, inputStyle, focused && styles.inputFocused]}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         placeholder={placeholder}
         placeholderTextColor={Colors.textPlaceholder}
         value={value}
@@ -56,5 +59,8 @@ const useStyles = themed((Colors) => ({
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.md,
     backgroundColor: Colors.surface,
+  },
+  inputFocused: {
+    borderColor: Colors.primary,
   },
 }));

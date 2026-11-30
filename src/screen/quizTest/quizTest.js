@@ -4,10 +4,9 @@ import { useStyles } from "./style";
 import { useColors } from '../../theme/theme';
 import Loader from "../../components/Loader";
 import ConfirmDialog from "../../components/ConfirmDialog";
-import Pager from "../../components/Pager";
 import ResultSummary from "./ResultSummary";
 import QuizProgress from "../../components/QuizProgress";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { TouchableRipple } from "react-native-paper";
 import { Ionicons, Entypo } from '@expo/vector-icons';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from "expo-audio";
@@ -22,14 +21,11 @@ const loopForever = (player) => {
   player.loop = true;
 };
 
-const TAP_SLOP = 10; // how far a finger may move, in points, and still count as a tap
-
 // Outside QuizTest so options keep their identity between renders instead of remounting.
 function AnswerOption({ option, index, questionId, selectedIndex, correctOption, quizEnded, isOptionDisabled, onPress }) {
   const styles = useStyles();
   // By position, not text: two options can read the same.
   const isSelected = selectedIndex[questionId] === index;
-  const touchStart = useRef(null);
   const isCorrect = correctOption === option;
 
   if (!option) {
@@ -52,18 +48,7 @@ function AnswerOption({ option, index, questionId, selectedIndex, correctOption,
 
   return (
     <TouchableRipple
-      onPressIn={({ nativeEvent }) => {
-        touchStart.current = nativeEvent;
-      }}
-      // The native pager doesn't cancel the press when it takes over a drag, so a swipe that
-      // starts on an answer would also pick it. A press whose finger travelled isn't a tap.
-      onPress={({ nativeEvent }) => {
-        const start = touchStart.current;
-        const travelled = start
-          ? Math.hypot(nativeEvent.pageX - start.pageX, nativeEvent.pageY - start.pageY)
-          : 0;
-        if (!(travelled > TAP_SLOP)) onPress(index, questionId);
-      }}
+      onPress={() => onPress(index, questionId)}
       borderless
       disabled={isOptionDisabled}
       style={styles.rippleWrapper}
@@ -286,12 +271,10 @@ export default function QuizTest({ navigation, route }) {
           <View style={styles.card}>
             <TimerComponent initialTime={timeLimit * 60} isOptionDisabled={isOptionDisabled} handleNext={endQuiz} />
 
-            <Pager
-              page={currentQuestionIndex}
-              count={questions.length}
-              onPageChange={setCurrentQuestionIndex}
-              renderPage={renderQuestion}
-            />
+            {/* Keyed so each question starts scrolled to the top. */}
+            <View key={currentQuestion.id} style={styles.question}>
+              {renderQuestion(currentQuestionIndex)}
+            </View>
           </View>
 
           <View style={styles.navRow}>

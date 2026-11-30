@@ -46,7 +46,7 @@ export const DarkColors = {
   ...Colors,
   primary:          '#9B4AE8', // lighter, to stay readable on dark and still carry white text
   primaryHighlight: '#32204A',
-  background:       '#121212',
+  background:       '#000000',
   surface:          '#1E1E1E',
   textPrimary:      '#F5F5F5',
   textSecondary:    '#B8B8B8',

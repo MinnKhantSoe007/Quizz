@@ -1,17 +1,17 @@
 import React, { useState, useEffect } from "react";
 import {
-  Text,
   View,
   KeyboardAvoidingView,
   ScrollView,
   Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { updateProfile, updatePassword, EmailAuthProvider, reauthenticateWithCredential } from "firebase/auth";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { FIREBASE_AUTH as auth, FIREBASE_STORAGE as storage } from "../../../firebaseConfig";
 import AppButton from '../../components/AppButton';
-import BackButton from '../../components/BackButton';
+import ScreenHeader from '../../components/ScreenHeader';
 import InputField from '../../components/InputField';
 import AvatarPicker from '../../components/AvatarPicker';
 import Toast from '../../components/Toast';
@@ -21,7 +21,8 @@ import { useToast } from '../../hooks/useToast';
 import { syncProfile } from '../../utils/syncProfile';
 import { useStyles } from "./style";
 
-export default function UpdateAccount({ navigation }) {
+export default function UpdateAccount({ navigation, route }) {
+  const isPlayer = !!route.params?.isPlayer;
   const styles = useStyles();
   const [name, setName] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -70,6 +71,7 @@ export default function UpdateAccount({ navigation }) {
         photoURL: photoURL,
       });
       await syncProfile(user.uid, { name: newName, photoURL: photoURL || "" });
+      if (isPlayer) await AsyncStorage.setItem("studentName", newName);
 
       setUpdated(true);
 
@@ -82,7 +84,12 @@ export default function UpdateAccount({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <BackButton disabled={loading} fallbackRoute="Question" />
+      <ScreenHeader
+        title="Update Account"
+        disabled={loading}
+        fallbackRoute={isPlayer ? "Category" : "Question"}
+        style={styles.header}
+      />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -91,7 +98,6 @@ export default function UpdateAccount({ navigation }) {
       >
         <View style={styles.avatarSection}>
           <AvatarPicker uri={pickedPhoto || existingPhotoURL} onPress={pickImage} disabled={loading} />
-          <Text style={styles.title}>Update Account</Text>
         </View>
 
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -135,7 +141,8 @@ export default function UpdateAccount({ navigation }) {
         message="Profile updated successfully."
         onConfirm={() => {
           setUpdated(false);
-          navigation.popTo("Home");
+          if (isPlayer) navigation.goBack();
+          else navigation.popTo("Home");
         }}
       />
 

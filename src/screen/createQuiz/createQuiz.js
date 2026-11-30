@@ -211,16 +211,6 @@ export default function CreateQuiz({ route, navigation }) {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <DateTimePickerModal
-          open={picking !== null}
-          date={(picking === 'start' ? startTime : endTime) || new Date()}
-          onCancel={() => setPicking(null)}
-          onConfirm={(date) => {
-            (picking === 'start' ? setStartTime : setEndTime)(date);
-            setPicking(null);
-          }}
-        />
-
         <Animated.View style={shaker.style('question')}>
           <InputField label="Question :" placeholder="Enter the question" value={question} onChangeText={setQuestion} />
         </Animated.View>
@@ -357,6 +347,16 @@ export default function CreateQuiz({ route, navigation }) {
           </>
         )}
       </ScrollView>
+
+      <DateTimePickerModal
+        open={picking !== null}
+        date={(picking === 'start' ? startTime : endTime) || new Date()}
+        onCancel={() => setPicking(null)}
+        onConfirm={(date) => {
+          (picking === 'start' ? setStartTime : setEndTime)(date);
+          setPicking(null);
+        }}
+      />
 
       <ConfirmDialog
         visible={confirmDelete}

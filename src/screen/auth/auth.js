@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { Animated,
+import { TouchableOpacity, ScrollView, Animated,
   Text,
   View,
   Image
   } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '../../../firebaseConfig';
 import { rememberRole } from '../../utils/session';
@@ -15,8 +14,9 @@ import AppButton from '../../components/AppButton';
 import BackButton from '../../components/BackButton';
 import InputField from '../../components/InputField';
 import Toast from '../../components/Toast';
+import ForgotPasswordSheet from '../../components/ForgotPasswordSheet';
 import { useToast } from '../../hooks/useToast';
-import { FontFamily, FontSize, Spacing } from '../../theme/theme';
+import { FontFamily, FontSize } from '../../theme/theme';
 import { DIMENSIONS } from '../../utils/constant';
 import { useStyles } from './authStyle';
 import { useEntrance, useShake } from '../../animations';
@@ -27,6 +27,7 @@ export default function Auth({ navigation }) {
   const [password, setPassword] = useState('');
   const [secureCode, setSecureCode] = useState('');
   const [loading, setLoading] = useState(false);
+  const [forgotVisible, setForgotVisible] = useState(false);
   const { toastMessage, showToast } = useToast();
   const shaker = useShake();
   // Parts: logo, title, form.
@@ -80,9 +81,8 @@ export default function Auth({ navigation }) {
   return (
     <SafeAreaView style={styles.container}>
       <BackButton disabled={loading} fallbackRoute="Home" />
-      <KeyboardAwareScrollView
-        enableOnAndroid
-        extraScrollHeight={Spacing.xxl * 2}
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -132,11 +132,17 @@ export default function Auth({ navigation }) {
               label="Secure Code"
               placeholder="Enter secure code"
               value={secureCode}
-              onChangeText={setSecureCode}
+              onChangeText={(text) => setSecureCode(text.replace(/\D/g, ''))}
               secureTextEntry
-              autoCapitalize="none"
+              keyboardType="number-pad"
+              // Stops iOS reading password + code as a signup form ("Use Strong Password").
+              textContentType="oneTimeCode"
             />
           </Animated.View>
+
+          <TouchableOpacity onPress={() => setForgotVisible(true)} style={styles.forgotLink} disabled={loading}>
+            <Text style={styles.forgotText}>Forgot Password?</Text>
+          </TouchableOpacity>
 
           <AppButton label="Log In" onPress={login} variant="filled" loading={loading} />
 
@@ -153,7 +159,15 @@ export default function Auth({ navigation }) {
             disabled={loading}
           />
         </Animated.View>
-      </KeyboardAwareScrollView>
+      </ScrollView>
+
+      <ForgotPasswordSheet
+        visible={forgotVisible}
+        email={email}
+        onChangeEmail={setEmail}
+        onClose={() => setForgotVisible(false)}
+        onSent={() => showToast('Reset link sent. Check your email.')}
+      />
 
       <Toast message={toastMessage} />
     </SafeAreaView>

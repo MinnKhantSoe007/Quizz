@@ -4,8 +4,24 @@ import { deleteObject, ref } from 'firebase/storage';
 import { FIREBASE_FIRESTORE as firestore, FIREBASE_STORAGE as storage } from '../../firebaseConfig';
 import { deleteUserData } from './deleteData';
 import { forgetRole } from './session';
+import { hasRole } from './roles';
 
 const RECENT_LOGIN_MS = 4 * 60 * 1000; // Firebase refuses to delete a user after about 5 minutes
+
+const BOTH_ROLES_LOSS =
+  'your categories, their questions, all players\' results for them, and your own quiz history. This cannot be undone.';
+
+/** Confirmation text for deleteAccount, which removes both roles when one email holds them. */
+export async function deleteWarning(uid) {
+  try {
+    const roles = await Promise.all([hasRole(uid, 'quizzer'), hasRole(uid, 'player')]);
+    if (!roles.every(Boolean)) return 'All data including your account will be deleted. This cannot be undone.';
+    return `This email has both a quizzer and a player account. Both will be deleted, including ${BOTH_ROLES_LOSS}`;
+  } catch {
+    // Roles unknown (e.g. offline): warn about the worst case.
+    return `All data will be deleted. If this email is both a quizzer and a player, both are deleted, including ${BOTH_ROLES_LOSS}`;
+  }
+}
 
 /** Deletes the signed-in account and everything stored for it. */
 export async function deleteAccount(user) {

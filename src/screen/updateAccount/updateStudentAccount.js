@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Animated,
-  Text,
   View,
   Image,
   KeyboardAvoidingView,
@@ -11,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth';
 import { FIREBASE_AUTH as auth } from '../../../firebaseConfig';
 import AppButton from '../../components/AppButton';
-import BackButton from '../../components/BackButton';
+import ScreenHeader from '../../components/ScreenHeader';
 import InputField from '../../components/InputField';
 import Toast from '../../components/Toast';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -61,7 +60,12 @@ export default function UpdateStudentAccount({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <BackButton disabled={updating} onPress={() => navigation.goBack()} />
+      <ScreenHeader
+        title="Reset Password"
+        disabled={updating}
+        onPress={() => navigation.goBack()}
+        style={styles.header}
+      />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -71,8 +75,6 @@ export default function UpdateStudentAccount({ navigation }) {
         <View style={styles.logoWrapper}>
           <Image source={ImageResource.logo.icon_logo} style={styles.logo} resizeMode="contain" />
         </View>
-
-        <Text style={styles.title}>Reset your password</Text>
 
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
               <Animated.View style={shaker.style('current')}>

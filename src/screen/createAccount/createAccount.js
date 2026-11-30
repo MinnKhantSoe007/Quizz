@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Animated, Text, View } from 'react-native';
+import { Animated, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendEmailVerification, signOut } from 'firebase/auth';
 import { collection, addDoc, doc, setDoc } from 'firebase/firestore';
@@ -13,7 +13,6 @@ import Toast from '../../components/Toast';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { useImagePicker } from '../../hooks/useImagePicker';
 import { useToast } from '../../hooks/useToast';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { grantRole, hasRole, isWrongCode, verifyQuizzerCode } from '../../utils/roles';
 import { useStyles } from './style';
 import { useEntrance, useShake } from '../../animations';
@@ -137,7 +136,8 @@ export default function CreateAccount({ navigation, route }) {
     <SafeAreaView style={styles.container}>
       <BackButton disabled={loading} fallbackRoute={isPlayer ? 'StudentAuth' : 'Auth'} />
 
-      <KeyboardAwareScrollView
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -204,9 +204,11 @@ export default function CreateAccount({ navigation, route }) {
                 label="Secure Code"
                 placeholder="Enter secure code"
                 value={secureCode}
-                onChangeText={setSecureCode}
+                onChangeText={(text) => setSecureCode(text.replace(/\D/g, ''))}
                 secureTextEntry
-                autoCapitalize="none"
+                keyboardType="number-pad"
+                // Stops iOS reading password + code as a signup form ("Use Strong Password").
+                textContentType="oneTimeCode"
               />
             </Animated.View>
           )}
@@ -221,7 +223,7 @@ export default function CreateAccount({ navigation, route }) {
             style={styles.createButton}
           />
         </Animated.View>
-      </KeyboardAwareScrollView>
+      </ScrollView>
 
       <ConfirmDialog
         visible={accModal}

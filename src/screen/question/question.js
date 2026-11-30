@@ -36,7 +36,7 @@ import { useToast } from '../../hooks/useToast';
 import { useColors } from '../../theme/theme';
 import { forgetRole } from '../../utils/session';
 import { authenticateDevice } from '../../utils/localAuth';
-import { deleteAccount } from '../../utils/deleteAccount';
+import { deleteAccount, deleteWarning } from '../../utils/deleteAccount';
 import { useStyles } from './style';
 import { useShake } from '../../animations';
 
@@ -53,7 +53,7 @@ export default function Question({ navigation }) {
   const [addModalVisible, setAddModalVisible] = useState(false);
   const [deckName, setDeckName] = useState('');
   const [creating, setCreating] = useState(false);
-  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [deleteMessage, setDeleteMessage] = useState(''); // non-empty shows the dialog
   const [deleting, setDeleting] = useState(false);
   const [signOutModalVisible, setSignOutModalVisible] = useState(false);
   const auth = getAuth();
@@ -142,24 +142,24 @@ export default function Question({ navigation }) {
     }
   };
 
-  const handleDeleteProfilePress = () => {
-    setDeleteModalVisible(true);
+  const handleDeleteProfilePress = async () => {
+    setDeleteMessage(await deleteWarning(auth.currentUser.uid));
   };
 
   const handleConfirmDelete = async () => {
     setDeleting(true);
     try {
       if (!(await authenticateDevice('Authenticate to delete your account'))) {
-        setDeleteModalVisible(false);
+        setDeleteMessage('');
         return showToast('Authentication failed. Account not deleted.');
       }
 
       await deleteAccount(auth.currentUser);
 
-      setDeleteModalVisible(false);
+      setDeleteMessage('');
       navigation.popTo('Home');
     } catch (error) {
-      setDeleteModalVisible(false);
+      setDeleteMessage('');
       showToast(error.message);
     } finally {
       setDeleting(false);
@@ -321,13 +321,13 @@ export default function Question({ navigation }) {
 
 
       <ConfirmDialog
-        visible={deleteModalVisible}
-        message="All data including your account will be deleted."
+        visible={!!deleteMessage}
+        message={deleteMessage}
         loading={deleting}
         confirmLabel="Delete"
         destructive
         onConfirm={handleConfirmDelete}
-        onCancel={() => setDeleteModalVisible(false)}
+        onCancel={() => setDeleteMessage('')}
       />
 
       <ConfirmDialog

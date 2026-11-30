@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { FontFamily, FontSize, Radius, Spacing, themed, useColors } from '../theme/theme';
@@ -17,9 +17,10 @@ import FilterButton from './FilterButton';
 export default function SearchBar({ value, onChangeText, placeholder = 'Search Catagories', onFilterPress }) {
   const Colors = useColors();
   const styles = useStyles();
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.row}>
-      <View style={styles.searchContainer}>
+      <View style={[styles.searchContainer, focused && styles.searchFocused]}>
         <Ionicons name="search" size={20} color={Colors.textPrimary} style={styles.searchIcon} />
         <TextInput
           style={styles.searchInput}
@@ -27,6 +28,8 @@ export default function SearchBar({ value, onChangeText, placeholder = 'Search C
           placeholderTextColor={Colors.textPlaceholder}
           value={value}
           onChangeText={onChangeText}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
         />
       </View>
 
@@ -52,6 +55,10 @@ const useStyles = themed((Colors) => ({
     height: 48,
     borderWidth: 1,
     borderColor: Colors.border,
+  },
+
+  searchFocused: {
+    borderColor: Colors.primary,
   },
 
   searchIcon: {

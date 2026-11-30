@@ -1,4 +1,4 @@
-import { FontFamily, FontSize, Spacing, themed } from '../../theme/theme';
+import { Spacing, themed } from '../../theme/theme';
 
 export const useStyles = themed((Colors) => ({
   container: {
@@ -18,11 +18,8 @@ export const useStyles = themed((Colors) => ({
     marginTop: Spacing.md,
   },
 
-  title: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.xl,
-    color: Colors.primary,
-    textAlign: 'center',
+  header: {
+    marginHorizontal: Spacing.lg,
   },
 
   actionButton: {

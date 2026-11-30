@@ -23,12 +23,8 @@ export const useStyles = themed((Colors) => ({
     height: DIMENSIONS.width * 0.5,
   },
 
-  title: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.xl,
-    color: Colors.primary,
-    textAlign: 'center',
-    marginBottom: Spacing.xl,
+  header: {
+    marginHorizontal: Spacing.lg,
   },
 
   actionButton: {

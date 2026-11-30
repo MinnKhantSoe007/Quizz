@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, FlatList, TouchableOpacity } from "react-native";
+import React, { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { View, Text, Image, FlatList, TouchableOpacity } from "react-native";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useStyles } from "./style";
 import { Ionicons } from '@expo/vector-icons';
@@ -16,6 +17,10 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import ThemeSheet from '../../components/ThemeSheet';
 import { useColors } from '../../theme/theme';
 import { forgetRole } from '../../utils/session';
+import Toast from '../../components/Toast';
+import { useToast } from '../../hooks/useToast';
+import { deleteAccount, deleteWarning } from '../../utils/deleteAccount';
+import { authenticateDevice } from '../../utils/localAuth';
 
 export default function Category({ navigation }) {
   const Colors = useColors();
@@ -31,11 +36,18 @@ export default function Category({ navigation }) {
   const [studentName, setStudentName] = useState("")
   const [studentUid, setStudentYear] = useState("")
   const [signOutModalVisible, setSignOutModalVisible] = useState(false);
+  const [deleteMessage, setDeleteMessage] = useState(''); // non-empty shows the dialog
+  const [deleting, setDeleting] = useState(false);
+  const [photoURL, setPhotoURL] = useState(null);
+  const { toastMessage, showToast } = useToast();
+  const isPlayer = !!studentName && studentName !== 'guest';
 
-  useEffect(() => {
+  // On focus, so a name or photo changed in Update Profile shows on return.
+  useFocusEffect(useCallback(() => {
     AsyncStorage.getItem('studentUid').then((data) => setStudentYear(data))
     AsyncStorage.getItem('studentName').then((data) => setStudentName(data))
-  }, []);
+    setPhotoURL(FIREBASE_AUTH.currentUser?.photoURL);
+  }, []));
 
   // Live listeners: new categories and creator names appear without reloading.
   useEffect(() => {
@@ -109,21 +121,51 @@ export default function Category({ navigation }) {
     navigation.popTo("Home")
   }
 
+  const handleDeleteProfilePress = async () => {
+    setDeleteMessage(await deleteWarning(FIREBASE_AUTH.currentUser.uid));
+  };
+
+  const handleConfirmDelete = async () => {
+    setDeleting(true);
+    try {
+      if (!(await authenticateDevice('Authenticate to delete your account'))) {
+        return showToast('Authentication failed. Account not deleted.');
+      }
+      await deleteAccount(FIREBASE_AUTH.currentUser);
+      navigation.popTo('Home');
+    } catch (error) {
+      showToast(error.message);
+    } finally {
+      setDeleteMessage('');
+      setDeleting(false);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.welcomeText}>Welcome!</Text>
         <DropdownMenu
           items={[
-            ...(studentName && studentName !== 'guest'
-              ? [{ label: 'Reset Password', onPress: () => { navigation.navigate('UpdateStudentAccount'); } }]
+            ...(isPlayer
+              ? [
+                { label: 'Update Profile', onPress: () => navigation.navigate('UpdateAccount', { isPlayer: true }) },
+                { label: 'Reset Password', onPress: () => navigation.navigate('UpdateStudentAccount') },
+              ]
               : []),
             { label: 'Appearance', onPress: () => setThemeSheetVisible(true) },
             { label: 'Sign Out', onPress: handleSignOutPress },
+            ...(isPlayer
+              ? [{ label: 'Delete Profile', onPress: handleDeleteProfilePress, danger: true }]
+              : []),
           ]}
         >
           <View>
-          <Ionicons name="person-circle-sharp" size={40} color={Colors.primary} />
+          {isPlayer && photoURL ? (
+            <Image source={{ uri: photoURL }} style={styles.avatar} />
+          ) : (
+            <Ionicons name="person-circle-sharp" size={40} color={Colors.primary} />
+          )}
           </View>
         </DropdownMenu>
       </View>
@@ -172,12 +214,24 @@ export default function Category({ navigation }) {
 
 
       <ConfirmDialog
+        visible={!!deleteMessage}
+        message={deleteMessage}
+        loading={deleting}
+        confirmLabel="Delete"
+        destructive
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteMessage('')}
+      />
+
+      <ConfirmDialog
         visible={signOutModalVisible}
         message="You will be logged out of your account."
         confirmLabel="Sign Out"
         onConfirm={handleConfirmSignOut}
         onCancel={() => setSignOutModalVisible(false)}
       />
+
+      <Toast message={toastMessage} />
     </SafeAreaView>
   );
 }
