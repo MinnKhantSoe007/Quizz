@@ -21,6 +21,7 @@ import Toast from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
 import { deleteAccount, deleteWarning } from '../../utils/deleteAccount';
 import { authenticateDevice } from '../../utils/localAuth';
+import { dismissKeyboardOnTap } from '../../utils/keyboard';
 
 export default function Category({ navigation }) {
   const Colors = useColors();
@@ -142,7 +143,7 @@ export default function Category({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} {...dismissKeyboardOnTap}>
       <View style={styles.header}>
         <Text style={styles.welcomeText}>Welcome!</Text>
         <DropdownMenu
@@ -187,6 +188,7 @@ export default function Category({ navigation }) {
           />
         ) : (
           <FlatList
+            keyboardDismissMode="on-drag"
             data={filteredCategories}
             renderItem={renderCategoryItem}
             keyExtractor={(item) => item.id}

@@ -86,7 +86,6 @@ export default function UpdateStudentAccount({ navigation }) {
                   secureTextEntry
                   autoCapitalize="none"
                   autoComplete="password"
-                  textContentType="password"
                 />
               </Animated.View>
 
@@ -99,7 +98,6 @@ export default function UpdateStudentAccount({ navigation }) {
                   secureTextEntry
                   autoCapitalize="none"
                   autoComplete="new-password"
-                  textContentType="newPassword"
                 />
               </Animated.View>
 
@@ -112,7 +110,6 @@ export default function UpdateStudentAccount({ navigation }) {
                   secureTextEntry
                   autoCapitalize="none"
                   autoComplete="new-password"
-                  textContentType="newPassword"
                 />
               </Animated.View>
 

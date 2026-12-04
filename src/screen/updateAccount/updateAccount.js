@@ -111,7 +111,6 @@ export default function UpdateAccount({ navigation, route }) {
             secureTextEntry
             autoCapitalize="none"
             autoComplete="password"
-            textContentType="password"
           />
 
           <InputField
@@ -122,7 +121,6 @@ export default function UpdateAccount({ navigation, route }) {
             secureTextEntry
             autoCapitalize="none"
             autoComplete="new-password"
-            textContentType="newPassword"
           />
 
           <AppButton

@@ -16,6 +16,7 @@ import Loader from "../../components/Loader";
 import EmptyState from '../../components/EmptyState';
 import { useColors } from '../../theme/theme';
 import { formatShortDateTime, parseDateTime } from "../../utils/format";
+import { dismissKeyboardOnTap } from '../../utils/keyboard';
 
 export default function Level({ navigation, route }) {
   const Colors = useColors();
@@ -132,7 +133,7 @@ export default function Level({ navigation, route }) {
   const clearSort = () => handleSort("");
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} {...dismissKeyboardOnTap}>
       <ScreenHeader title="Choose Level" onPress={() => navigation.popTo("Category")} />
 
       <SearchBar
@@ -153,6 +154,7 @@ export default function Level({ navigation, route }) {
           />
         ) : (
           <FlatList
+            keyboardDismissMode="on-drag"
             data={filteredCategories}
             renderItem={renderCategoryItem}
             keyExtractor={(item) => item.level}

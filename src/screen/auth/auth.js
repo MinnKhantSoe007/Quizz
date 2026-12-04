@@ -20,6 +20,7 @@ import { FontFamily, FontSize } from '../../theme/theme';
 import { DIMENSIONS } from '../../utils/constant';
 import { useStyles } from './authStyle';
 import { useEntrance, useShake } from '../../animations';
+import { digitsOnly } from '../../utils/format';
 
 export default function Auth({ navigation }) {
   const styles = useStyles();
@@ -123,7 +124,6 @@ export default function Auth({ navigation }) {
               secureTextEntry
               autoCapitalize="none"
               autoComplete="password"
-              textContentType="password"
             />
           </Animated.View>
 
@@ -132,11 +132,12 @@ export default function Auth({ navigation }) {
               label="Secure Code"
               placeholder="Enter secure code"
               value={secureCode}
-              onChangeText={(text) => setSecureCode(text.replace(/\D/g, ''))}
+              onChangeText={setSecureCode}
+              filter={digitsOnly}
               secureTextEntry
               keyboardType="number-pad"
               // Stops iOS reading password + code as a signup form ("Use Strong Password").
-              textContentType="oneTimeCode"
+              autoComplete="one-time-code"
             />
           </Animated.View>
 
@@ -166,7 +167,7 @@ export default function Auth({ navigation }) {
         email={email}
         onChangeEmail={setEmail}
         onClose={() => setForgotVisible(false)}
-        onSent={() => showToast('Reset link sent. Check your email.')}
+        onSent={() => showToast('Reset link sent. Check your email.', 'success')}
       />
 
       <Toast message={toastMessage} />

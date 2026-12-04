@@ -31,7 +31,11 @@ export default function NavigationStack() {
     <NavigationContainer theme={theme}>
       {/* iOS lets each screen own the status bar, so React Native's StatusBar is ignored there. */}
       <Stack.Navigator
-        screenOptions={{ headerShown: false, statusBarStyle: isDark ? "light" : "dark" }}>
+        screenOptions={({ route }) => ({
+          headerShown: false,
+          statusBarStyle: isDark ? "light" : "dark",
+          ...(route.params?.fromSplash && { animation: "fade" }),
+        })}>
         <Stack.Screen name="Splash" component={Splash} />
         <Stack.Screen name="Home" component={Home} options={{gestureEnabled: false}} />
         <Stack.Screen name="QuizTest" component={QuizTest} options={{gestureEnabled: false}} />

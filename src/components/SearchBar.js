@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { View, TextInput } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { FontFamily, FontSize, Radius, Spacing, themed, useColors } from '../theme/theme';
 import FilterButton from './FilterButton';
+import NativeInput from './NativeInput';
 
 /**
  * SearchBar — shared search input + filter button row used by question,
@@ -18,20 +19,37 @@ export default function SearchBar({ value, onChangeText, placeholder = 'Search C
   const Colors = useColors();
   const styles = useStyles();
   const [focused, setFocused] = useState(false);
+  const inputRef = useRef(null);
+
+  // First tap empties the field and keeps typing; on an empty field it closes the keyboard.
+  const clearOrDismiss = () => (value ? onChangeText('') : inputRef.current?.blur());
   return (
     <View style={styles.row}>
-      <View style={[styles.searchContainer, focused && styles.searchFocused]}>
+      <NativeInput
+        containerStyle={[styles.searchContainer, focused && styles.searchFocused]}
+        placeholder={placeholder}
+        accessibilityLabel={placeholder}
+        value={value}
+        onChangeText={onChangeText}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        returnKeyType="search"
+        inputRef={inputRef}
+        trailing={
+          focused || value ? (
+            <Pressable
+              onPress={clearOrDismiss}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel={value ? 'Clear search' : 'Close keyboard'}
+            >
+              <Ionicons name="close-circle" size={20} color={Colors.textPlaceholder} />
+            </Pressable>
+          ) : null
+        }
+      >
         <Ionicons name="search" size={20} color={Colors.textPrimary} style={styles.searchIcon} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder={placeholder}
-          placeholderTextColor={Colors.textPlaceholder}
-          value={value}
-          onChangeText={onChangeText}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-        />
-      </View>
+      </NativeInput>
 
       <FilterButton onPress={onFilterPress} />
     </View>
@@ -63,13 +81,5 @@ const useStyles = themed((Colors) => ({
 
   searchIcon: {
     marginRight: Spacing.sm,
-  },
-
-  searchInput: {
-    flex: 1,
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.md,
-    color: Colors.textPrimary,
-    height: '100%',
   },
 }));

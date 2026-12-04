@@ -18,6 +18,7 @@ import EmptyState from '../../components/EmptyState';
 import { useColors } from '../../theme/theme';
 import { authenticateDevice } from '../../utils/localAuth';
 import { deleteCategory } from '../../utils/deleteData';
+import { dismissKeyboardOnTap } from '../../utils/keyboard';
 
 export default function QuizCategory({ navigation, route }) {
   const Colors = useColors();
@@ -105,7 +106,7 @@ export default function QuizCategory({ navigation, route }) {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} {...dismissKeyboardOnTap}>
       <ScreenHeader
         title={category.title}
         fallbackRoute="Question"
@@ -140,6 +141,7 @@ export default function QuizCategory({ navigation, route }) {
           />
         ) : (
           <FlatList
+            keyboardDismissMode="on-drag"
             data={filteredQuizzes}
             renderItem={renderQuizItem}
             keyExtractor={(item) => item.id}

@@ -16,6 +16,7 @@ import { useToast } from '../../hooks/useToast';
 import { grantRole, hasRole, isWrongCode, verifyQuizzerCode } from '../../utils/roles';
 import { useStyles } from './style';
 import { useEntrance, useShake } from '../../animations';
+import { digitsOnly } from '../../utils/format';
 
 export default function CreateAccount({ navigation, route }) {
   const styles = useStyles();
@@ -181,7 +182,6 @@ export default function CreateAccount({ navigation, route }) {
               secureTextEntry
               autoCapitalize="none"
               autoComplete="new-password"
-              textContentType="newPassword"
             />
           </Animated.View>
 
@@ -194,7 +194,6 @@ export default function CreateAccount({ navigation, route }) {
               secureTextEntry
               autoCapitalize="none"
               autoComplete="new-password"
-              textContentType="newPassword"
             />
           </Animated.View>
 
@@ -204,11 +203,12 @@ export default function CreateAccount({ navigation, route }) {
                 label="Secure Code"
                 placeholder="Enter secure code"
                 value={secureCode}
-                onChangeText={(text) => setSecureCode(text.replace(/\D/g, ''))}
+                onChangeText={setSecureCode}
+                filter={digitsOnly}
                 secureTextEntry
                 keyboardType="number-pad"
                 // Stops iOS reading password + code as a signup form ("Use Strong Password").
-                textContentType="oneTimeCode"
+                autoComplete="one-time-code"
               />
             </Animated.View>
           )}

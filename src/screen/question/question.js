@@ -21,7 +21,7 @@ import {
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
 import AppButton from '../../components/AppButton';
 import InputField from '../../components/InputField';
-import CategoryCard from '../../components/CategoryCard';
+import MenuCard from '../../components/MenuCard';
 import FloatingButton from '../../components/FloatingButton';
 import SortSheet from '../../components/SortSheet';
 import SearchBar from '../../components/SearchBar';
@@ -39,6 +39,7 @@ import { authenticateDevice } from '../../utils/localAuth';
 import { deleteAccount, deleteWarning } from '../../utils/deleteAccount';
 import { useStyles } from './style';
 import { useShake } from '../../animations';
+import { deleteCategory } from '../../utils/deleteData';
 
 export default function Question({ navigation }) {
   const Colors = useColors();
@@ -56,6 +57,8 @@ export default function Question({ navigation }) {
   const [deleteMessage, setDeleteMessage] = useState(''); // non-empty shows the dialog
   const [deleting, setDeleting] = useState(false);
   const [signOutModalVisible, setSignOutModalVisible] = useState(false);
+  const [categoryToDelete, setCategoryToDelete] = useState(null);
+  const [deletingCategory, setDeletingCategory] = useState(false);
   const auth = getAuth();
   const { toastMessage, showToast } = useToast();
   const shaker = useShake();
@@ -166,6 +169,22 @@ export default function Question({ navigation }) {
     }
   };
 
+  const handleDeleteCategory = async () => {
+    setDeletingCategory(true);
+    try {
+      if (!(await authenticateDevice('Authenticate to delete this category'))) {
+        return showToast('Authentication failed. Category not deleted.');
+      }
+      await deleteCategory(firestore, categoryToDelete.id);
+    } catch (error) {
+      console.log(error);
+      showToast('Failed to delete category. Please try again later.');
+    } finally {
+      setCategoryToDelete(null);
+      setDeletingCategory(false);
+    }
+  };
+
   const handleSort = (option) => {
     setSortOption(option);
     setSortModalVisible(false);
@@ -210,10 +229,11 @@ export default function Question({ navigation }) {
   };
 
   const renderCategoryItem = ({ item }) => (
-    <CategoryCard
+    <MenuCard
+      items={[{ label: 'Delete', onPress: () => setCategoryToDelete(item), danger: true }]}
       badge={item.title}
       title={item.title}
-      subtitle={`${item.quizCount ?? 0} Quiz${(item.quizCount ?? 0) === 1 ? '' : 's'}`}
+      subtitle={`${item.quizCount ?? 0} Quiz${(item.quizCount ?? 0) === 1 ? '' : 'zes'}`}
       onPress={() => handleCategoryPress(item)}
     />
   );
@@ -336,6 +356,16 @@ export default function Question({ navigation }) {
         confirmLabel="Sign Out"
         onConfirm={handleConfirmSignOut}
         onCancel={() => setSignOutModalVisible(false)}
+      />
+
+      <ConfirmDialog
+        visible={!!categoryToDelete}
+        message={`All quizzes and player results in "${categoryToDelete?.title}" will be deleted.`}
+        loading={deletingCategory}
+        confirmLabel="Delete"
+        destructive
+        onConfirm={handleDeleteCategory}
+        onCancel={() => setCategoryToDelete(null)}
       />
 
       <Toast message={toastMessage} />

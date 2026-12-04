@@ -14,13 +14,14 @@ import InputField from '../../components/InputField';
 import RemoveButton from '../../components/RemoveButton';
 import Loader from '../../components/Loader';
 import SegmentedControl from '@expo/ui/community/segmented-control';
+import StepperField from '../../components/StepperField';
 import SelectField from '../../components/SelectField';
 import Toast from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
 import { useColors } from '../../theme/theme';
 import { DURATION_MINUTES, LEVEL_MODE, MIN_OPTIONS } from '../../utils/constant';
 import { authenticateDevice } from '../../utils/localAuth';
-import { digitsOnly, formatDateTime, parseDateTime } from '../../utils/format';
+import { formatDateTime, parseDateTime } from '../../utils/format';
 import { useStyles } from './style';
 
 // Filled options first, padded with blank slots up to the minimum.
@@ -43,7 +44,7 @@ export default function CreateQuiz({ route, navigation }) {
   const [options, setOptions] = useState(initialOptions);
   const [correctIndex, setCorrectIndex] = useState(Math.max(0, initialOptions.indexOf(quiz?.correct_option)));
   const [reason, setReason] = useState(quiz?.reason ?? '');
-  const [score, setScore] = useState(quiz ? String(quiz.score) : '');
+  const [score, setScore] = useState(Number(quiz?.score) || 1);
   const [levelMode, setLevelMode] = useState(isEdit ? LEVEL_MODE.EXISTING : LEVEL_MODE.NEW);
   const [level, setLevel] = useState(quiz?.level ?? '');
   const [duration, setDuration] = useState(quiz ? String(quiz.duration) : '');
@@ -111,11 +112,10 @@ export default function CreateQuiz({ route, navigation }) {
     const filledOptions = options.map((option) => option.trim()).filter(Boolean);
     const correctOption = options[correctIndex].trim();
 
-    if (!question.trim() || !level.trim() || !score.trim() || !duration.trim()) {
+    if (!question.trim() || !level.trim() || !duration.trim()) {
       shaker.shake(
         ...[
           !question.trim() && 'question',
-          !score.trim() && 'score',
           !level.trim() && 'level',
           !duration.trim() && 'duration',
         ].filter(Boolean)
@@ -155,7 +155,7 @@ export default function CreateQuiz({ route, navigation }) {
       correct_option: correctOption,
       reason,
       level,
-      score: parseInt(score, 10),
+      score,
       duration,
       startTime: startTime ? startTime.toISOString() : null,
       endTime: endTime ? endTime.toISOString() : null,
@@ -253,15 +253,7 @@ export default function CreateQuiz({ route, navigation }) {
 
         <InputField label="Reason :" placeholder="Enter Reason" value={reason} onChangeText={setReason} />
 
-        <Animated.View style={shaker.style('score')}>
-          <InputField
-            label="Score :"
-            placeholder="Enter Score"
-            value={score}
-            onChangeText={(text) => setScore(digitsOnly(text))}
-            keyboardType="number-pad"
-          />
-        </Animated.View>
+        <StepperField label="Score :" value={score} onChange={setScore} />
 
         <SegmentedControl
           style={styles.segmented}

@@ -119,7 +119,6 @@ export default function StudentAuth({ navigation }) {
               secureTextEntry
               autoCapitalize="none"
               autoComplete="password"
-              textContentType="password"
             />
           </Animated.View>
 
@@ -163,7 +162,7 @@ export default function StudentAuth({ navigation }) {
         email={email}
         onChangeEmail={setEmail}
         onClose={() => setForgotVisible(false)}
-        onSent={() => showToast('Reset link sent. Check your email.')}
+        onSent={() => showToast('Reset link sent. Check your email.', 'success')}
       />
 
       <Toast message={toastMessage} />
