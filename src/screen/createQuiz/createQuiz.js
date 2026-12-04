@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Animated, View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { collection, addDoc, updateDoc, deleteDoc, onSnapshot, doc } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';

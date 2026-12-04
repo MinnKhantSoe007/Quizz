@@ -8,14 +8,14 @@ import { Animated,
   } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { getAuth, onAuthStateChanged, signOut } from 'firebase/auth';
 import {
   collection,
   onSnapshot,
   where,
   query,
-  getDocs,
+  getCountFromServer,
   addDoc,
 } from 'firebase/firestore';
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
@@ -72,13 +72,15 @@ export default function Question({ navigation }) {
     return onSnapshot(categoriesQuery, async (snapshot) => {
       const data = await Promise.all(
         snapshot.docs.map(async (docSnap) => {
-          const quizzesSnap = await getDocs(
+          // Counts on the server, so no question is downloaded. Unlike a read, it fails offline:
+          // the card then shows no count rather than holding up the whole list.
+          const quizCount = await getCountFromServer(
             collection(firestore, 'categories', docSnap.id, 'quizzes')
-          );
+          ).then((snap) => snap.data().count, () => undefined);
           return {
             id: docSnap.id,
             ...docSnap.data(),
-            quizCount: quizzesSnap.size,
+            quizCount,
           };
         })
       );
@@ -233,7 +235,7 @@ export default function Question({ navigation }) {
       items={[{ label: 'Delete', onPress: () => setCategoryToDelete(item), danger: true }]}
       badge={item.title}
       title={item.title}
-      subtitle={`${item.quizCount ?? 0} Quiz${(item.quizCount ?? 0) === 1 ? '' : 'zes'}`}
+      subtitle={item.quizCount === undefined ? undefined : `${item.quizCount} Quiz${item.quizCount === 1 ? '' : 'zes'}`}
       onPress={() => handleCategoryPress(item)}
     />
   );

@@ -76,6 +76,7 @@ export const useStyles = themed((Colors) => ({
 
     rippleWrapper: {
         borderRadius: Radius.md,
+        overflow: 'hidden', // keeps the Android ripple inside the rounded corners
     },
 
     answer_container: {

@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { FontFamily, FontSize, Radius, Spacing, themed, useColors } from '../theme/theme';
 import FilterButton from './FilterButton';
 import NativeInput from './NativeInput';

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { FontFamily, FontSize, Radius, Spacing, themed, useColors } from '../theme/theme';
 
 /** DateTimeField — dropdown-styled tappable field showing a formatted value or a placeholder. */

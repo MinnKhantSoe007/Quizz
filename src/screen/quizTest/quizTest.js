@@ -1,4 +1,4 @@
-import { Text, View, TouchableOpacity, ScrollView } from "react-native";
+import { Text, View, TouchableOpacity, ScrollView, Pressable, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useStyles } from "./style";
 import { useColors } from '../../theme/theme';
@@ -7,8 +7,8 @@ import ConfirmDialog from "../../components/ConfirmDialog";
 import ResultSummary from "./ResultSummary";
 import QuizProgress from "../../components/QuizProgress";
 import React, { useState, useEffect } from "react";
-import { TouchableRipple } from "react-native-paper";
-import { Ionicons, Entypo } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import Entypo from '@expo/vector-icons/Entypo';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from "expo-audio";
 import { Music } from "../../resource/music";
 import { FIREBASE_FIRESTORE as firestore } from "../../../firebaseConfig";
@@ -47,18 +47,20 @@ function AnswerOption({ option, index, questionId, selectedIndex, correctOption,
   }
 
   return (
-    <TouchableRipple
+    <Pressable
       onPress={() => onPress(index, questionId)}
-      borderless
       disabled={isOptionDisabled}
-      style={styles.rippleWrapper}
+      android_ripple={{ foreground: true }}
+      // Android shows the ripple; iOS dims while pressed.
+      style={({ pressed }) => [styles.rippleWrapper, pressed && Platform.OS === "ios" && { opacity: 0.7 }]}
+      accessibilityRole="button"
     >
       <View style={containerStyle}>
         <Text style={[styles.answer, showSelectedText && styles.answerSelected]}>
           {index + 1}. {option}
         </Text>
       </View>
-    </TouchableRipple>
+    </Pressable>
   );
 }
 

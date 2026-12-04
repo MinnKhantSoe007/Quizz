@@ -1,6 +1,6 @@
 import React from 'react';
 import { Animated, Text } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useColors } from '../theme/theme';
 import { useEmptyStyles } from './emptyStyles';
 import { useEntrance } from '../animations';
