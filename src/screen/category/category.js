@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { View, Text, Image, FlatList, TouchableOpacity } from "react-native";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useStyles } from "./style";
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FIREBASE_FIRESTORE as firestore, FIREBASE_AUTH } from '../../../firebaseConfig';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { collection, doc, getDoc, onSnapshot } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import CategoryCard from '../../components/CategoryCard';
 import SortSheet from '../../components/SortSheet';
@@ -22,11 +22,13 @@ import { useToast } from '../../hooks/useToast';
 import { deleteAccount, deleteWarning } from '../../utils/deleteAccount';
 import { authenticateDevice } from '../../utils/localAuth';
 import { dismissKeyboardOnTap } from '../../utils/keyboard';
+import { clearPendingCategory, usePendingCategory } from '../../utils/pendingCategory';
 
 export default function Category({ navigation }) {
   const Colors = useColors();
   const styles = useStyles();
-
+  const isFocused = useIsFocused();
+  const linkedId = usePendingCategory();
   const [categories, setCategories] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -71,6 +73,18 @@ export default function Category({ navigation }) {
   const handleCategory = (category) => {
     navigation.navigate("Level", { category, studentName, studentUid });
   };
+
+  // A scanned QR code: open its levels once this screen is showing and knows who is playing.
+  useEffect(() => {
+    if (!linkedId || !isFocused || !studentName || !studentUid) return;
+    clearPendingCategory();
+    getDoc(doc(firestore, 'categories', linkedId))
+      .then((snapshot) => {
+        if (!snapshot.exists()) return showToast('That category no longer exists.');
+        navigation.navigate('Level', { category: { id: snapshot.id, ...snapshot.data() }, studentName, studentUid });
+      })
+      .catch(() => showToast('Could not open that category. Please scan again.'));
+  }, [linkedId, isFocused, studentName, studentUid, navigation, showToast]);
 
   const findUserNameByCreatorUid = (creatorUid) => {
     const user = users.find(user => user.creatorUid === creatorUid);

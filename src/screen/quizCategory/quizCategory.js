@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { View, FlatList } from 'react-native';
+import { View, FlatList, Text, Share } from 'react-native';
+import BottomSheet, { BottomSheetView } from '@expo/ui/community/bottom-sheet';
+import QRCode from 'react-native-qrcode-svg';
+import { categoryLink } from '../../utils/categoryLink';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
 import { collection, doc, onSnapshot, deleteDoc } from 'firebase/firestore';
@@ -13,6 +16,7 @@ import SortSheet from '../../components/SortSheet';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import Toast from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
+import AppButton from '../../components/AppButton';
 import Loader from '../../components/Loader';
 import EmptyState from '../../components/EmptyState';
 import { useColors } from '../../theme/theme';
@@ -34,6 +38,7 @@ export default function QuizCategory({ navigation, route }) {
   const [sortModalVisible, setSortModalVisible] = useState(false);
   const [sortOption, setSortOption] = useState('');
   const [quizToDelete, setQuizToDelete] = useState(null);
+  const [qrVisible, setQrVisible] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -165,6 +170,8 @@ export default function QuizCategory({ navigation, route }) {
         }
       />
 
+      <FloatingButton icon="qr" side="center" color={Colors.success} onPress={() => setQrVisible(true)} />
+
       <FloatingButton icon="add" onPress={() => navigation.navigate('CreateQuiz', { categoryId: category.id })} />
 
       <SortSheet
@@ -197,6 +204,29 @@ export default function QuizCategory({ navigation, route }) {
         onConfirm={handleDeleteCategory}
         onCancel={() => setDeleteModalVisible(false)}
       />
+
+      <BottomSheet
+        index={qrVisible ? 0 : -1}
+        enableDynamicSizing
+        enablePanDownToClose
+        onClose={() => setQrVisible(false)}
+      >
+        <BottomSheetView style={styles.qrSheet}>
+          <Text style={styles.qrTitle}>{category.title}</Text>
+          <Text style={styles.qrHint}>Players scan this with their camera.</Text>
+          {/* Black on white in both themes, with a margin: scanners need the contrast. */}
+          <View style={styles.qr} accessible accessibilityLabel={`QR code for ${category.title}`}>
+            <QRCode value={categoryLink(category.id)} size={220} />
+          </View>
+          <AppButton
+            label="Share"
+            style={styles.qrShare}
+            onPress={() =>
+              Share.share({ message: `Play "${category.title}" on QuizLab: ${categoryLink(category.id)}` })
+            }
+          />
+        </BottomSheetView>
+      </BottomSheet>
 
       <Toast message={toastMessage} />
     </SafeAreaView>

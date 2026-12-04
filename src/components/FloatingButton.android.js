@@ -8,11 +8,12 @@ const ICONS = {
   add: require('../../assets/icons/add.xml'),
   ranking: require('../../assets/icons/bar_chart.xml'),
   delete: require('../../assets/icons/delete.xml'),
+  qr: require('../../assets/icons/qr_code.xml'),
 };
 
 /**
- * FloatingButton — Material 3 floating action button, pinned to a bottom corner or placed inline.
- * Props: icon ('add' | 'ranking' | 'delete'), onPress, color, side ('left' | 'right' | 'inline').
+ * FloatingButton — Material 3 floating action button, pinned to the bottom or placed inline.
+ * Props: icon ('add' | 'ranking' | 'delete' | 'qr'), onPress, color, side ('left' | 'right' | 'center' | 'inline').
  */
 export default function FloatingButton({ icon, onPress, color: colorProp, side = 'right' }) {
   const Colors = useColors();

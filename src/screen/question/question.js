@@ -232,7 +232,10 @@ export default function Question({ navigation }) {
 
   const renderCategoryItem = ({ item }) => (
     <MenuCard
-      items={[{ label: 'Delete', onPress: () => setCategoryToDelete(item), danger: true }]}
+      items={[
+        { label: 'View', onPress: () => handleCategoryPress(item) },
+        { label: 'Delete', onPress: () => setCategoryToDelete(item), danger: true },
+      ]}
       badge={item.title}
       title={item.title}
       subtitle={item.quizCount === undefined ? undefined : `${item.quizCount} Quiz${item.quizCount === 1 ? '' : 'zes'}`}

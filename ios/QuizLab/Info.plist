@@ -28,6 +28,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>com.minnkhant.BrainStormer</string>
+				<string>quizlab</string>
 			</array>
 		</dict>
 		<dict>

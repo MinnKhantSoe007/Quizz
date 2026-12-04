@@ -6,11 +6,11 @@ import { useColors } from '../theme/theme';
 import { floatingStyles } from './floatingStyles';
 
 const BUTTON_STYLE = parseInt(Platform.Version, 10) >= 26 ? 'glassProminent' : 'borderedProminent';
-const SYMBOLS = { add: 'plus', ranking: 'chart.bar', delete: 'trash' };
+const SYMBOLS = { add: 'plus', ranking: 'chart.bar', delete: 'trash', qr: 'qrcode' };
 
 /**
- * FloatingButton — native round button, pinned to a bottom corner or placed inline.
- * Props: icon ('add' | 'ranking' | 'delete'), onPress, color, side ('left' | 'right' | 'inline').
+ * FloatingButton — native round button, pinned to the bottom or placed inline.
+ * Props: icon ('add' | 'ranking' | 'delete' | 'qr'), onPress, color, side ('left' | 'right' | 'center' | 'inline').
  */
 export default function FloatingButton({ icon, onPress, color: colorProp, side = 'right' }) {
   const Colors = useColors();

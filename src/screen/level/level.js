@@ -3,7 +3,7 @@ import { FlatList, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useStyles } from "./style";
 import { FIREBASE_FIRESTORE as firestore } from "../../../firebaseConfig";
-import { collection, doc, onSnapshot } from "firebase/firestore";
+import { collection, doc, onSnapshot, query, where } from "firebase/firestore";
 import { authenticateDevice } from "../../utils/localAuth";
 import ScreenHeader from '../../components/ScreenHeader';
 import Toast from '../../components/Toast';
@@ -29,6 +29,28 @@ export default function Level({ navigation, route }) {
   const [sortModalVisible, setSortModalVisible] = useState(false);
   const [sortOption, setSortOption] = useState("");
   const { toastMessage, showToast } = useToast();
+  const [bests, setBests] = useState({}); // level -> highest percent
+
+  useEffect(() => {
+    if (studentName === "guest") return; // Guest results aren't saved
+    // Both filters are required: the rules reject any wider history query.
+    return onSnapshot(
+      query(
+        collection(firestore, "history"),
+        where("studentUid", "==", studentUid),
+        where("categoryId", "==", category.id),
+      ),
+      (snapshot) => {
+        const next = {};
+        snapshot.forEach((entry) => {
+          const { difficultyLevel, percent } = entry.data();
+          next[difficultyLevel] = Math.max(percent, next[difficultyLevel] ?? 0);
+        });
+        setBests(next);
+      },
+      (error) => console.log("Error fetching best scores:", error),
+    );
+  }, [category.id, studentName, studentUid]);
 
   useEffect(() => {
     setLoading(true);
@@ -119,7 +141,7 @@ export default function Level({ navigation, route }) {
   const renderCategoryItem = ({ item }) => (
     <CategoryCard
       title={`Level: ${item.level}`}
-      subtitle={`Duration: ${item.duration} minutes${item.endTime ? `\nEnds ${formatShortDateTime(item.endTime)}` : ""}`}
+      subtitle={`Duration: ${item.duration} minutes${bests[item.level] === undefined ? "" : `\nBest: ${bests[item.level]}%`}${item.endTime ? `\nEnds ${formatShortDateTime(item.endTime)}` : ""}`}
       highlighted={!!(item.startTime || item.endTime)}
       onPress={() => handleLevel(item.level, item.duration)}
     />

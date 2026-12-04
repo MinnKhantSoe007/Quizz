@@ -12,7 +12,7 @@ import Entypo from '@expo/vector-icons/Entypo';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from "expo-audio";
 import { Music } from "../../resource/music";
 import { FIREBASE_FIRESTORE as firestore } from "../../../firebaseConfig";
-import { collection, query, where, onSnapshot, doc, addDoc, serverTimestamp } from "firebase/firestore";
+import { collection, query, where, getDocs, doc, addDoc, serverTimestamp } from "firebase/firestore";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { parseDateTime, secondsLeft } from '../../utils/format';
 
@@ -79,23 +79,16 @@ export default function QuizTest({ navigation, route }) {
   const currentQuestion = questions[currentQuestionIndex];
   const isLastQuestion = currentQuestionIndex === questions.length - 1;
 
+  // Read once, not listened to: a running quiz keeps the questions and order it started with.
   useEffect(() => {
-    const fetchData = async () => {
-      const quizzesRef = collection(doc(firestore, "categories", category.id), 'quizzes');
-      const quizzesQuery = query(quizzesRef, where("level", "==", difficultyLevel));
+    const quizzesRef = collection(doc(firestore, "categories", category.id), 'quizzes');
 
-      try {
-        return onSnapshot(quizzesQuery, (snapshot) => {
-          const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-          const selectedQuestions = data.sort(() => 0.5 - Math.random());
-          setQuestions(selectedQuestions);
-        });
-      } catch (error) {
-        console.log("Error fetching data:", error);
-      }
-    };
-
-    fetchData();
+    getDocs(query(quizzesRef, where("level", "==", difficultyLevel)))
+      .then((snapshot) => {
+        const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+        setQuestions(data.sort(() => 0.5 - Math.random()));
+      })
+      .catch((error) => console.log("Error fetching data:", error));
   }, [category, difficultyLevel]);
 
   const musicPlayer = useAudioPlayer(Music.music.music);

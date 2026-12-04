@@ -16,6 +16,37 @@ export const useStyles = themed((Colors) => ({
     paddingBottom: Spacing.xxl,
   },
 
+  qrSheet: {
+    padding: Spacing.lg,
+    alignItems: 'center',
+  },
+
+  qrTitle: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.lg,
+    color: Colors.textPrimary,
+    textAlign: 'center',
+    marginBottom: Spacing.xs,
+  },
+
+  qrHint: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.md,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: Spacing.lg,
+  },
+
+  qr: {
+    backgroundColor: '#FFFFFF',
+    padding: Spacing.md,
+  },
+
+  qrShare: {
+    alignSelf: 'stretch',
+    marginTop: Spacing.lg,
+  },
+
   loader: {
     marginTop: Spacing.xxl,
   },

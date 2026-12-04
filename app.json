@@ -2,6 +2,7 @@
   "expo": {
     "name": "Quiz Lab",
     "slug": "Quiz",
+    "scheme": "quizlab",
     "version": "1.0.0",
     "orientation": "portrait",
     "experiments": {
