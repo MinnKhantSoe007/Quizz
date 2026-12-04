@@ -6,6 +6,10 @@ export const useStyles = themed((Colors) => ({
     backgroundColor: Colors.background,
   },
 
+  header: {
+    marginHorizontal: Spacing.lg,
+  },
+
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: Spacing.lg,
@@ -16,13 +20,6 @@ export const useStyles = themed((Colors) => ({
     alignItems: 'center',
     marginBottom: Spacing.xl,
     marginTop: Spacing.md,
-  },
-
-  title: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.xl,
-    color: Colors.primary,
-    textAlign: 'center',
   },
 
   createButton: {

@@ -12,7 +12,7 @@ import { FIREBASE_AUTH as auth } from '../../../firebaseConfig';
 import { hasRole } from '../../utils/roles';
 import { ImageResource } from '../../resource/imageResource';
 import AppButton from '../../components/AppButton';
-import BackButton from '../../components/BackButton';
+import ScreenHeader from '../../components/ScreenHeader';
 import InputField from '../../components/InputField';
 import Toast from '../../components/Toast';
 import ForgotPasswordSheet from '../../components/ForgotPasswordSheet';
@@ -29,8 +29,8 @@ export default function StudentAuth({ navigation }) {
   const [forgotVisible, setForgotVisible] = useState(false);
   const { toastMessage, showToast } = useToast();
   const shaker = useShake();
-  // Parts: logo, title, form, other ways in.
-  const entrance = useEntrance(4);
+  // Parts: logo, form, other ways in.
+  const entrance = useEntrance(3);
 
   const guestLogin = async () => {
     await AsyncStorage.setItem('studentName', 'guest');
@@ -75,7 +75,7 @@ export default function StudentAuth({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <BackButton disabled={loading} fallbackRoute="Home" />
+      <ScreenHeader title="Player Login" style={styles.header} disabled={loading} fallbackRoute="Home" />
 
       <ScrollView
         automaticallyAdjustKeyboardInsets
@@ -94,10 +94,6 @@ export default function StudentAuth({ navigation }) {
         </Animated.View>
 
         <Animated.View style={entrance.slideUp(1)}>
-          <Text style={styles.title}>Log In to player account</Text>
-        </Animated.View>
-
-        <Animated.View style={entrance.slideUp(2)}>
           <Animated.View style={shaker.style('email')}>
             <InputField
               label="Email"
@@ -132,7 +128,7 @@ export default function StudentAuth({ navigation }) {
           <AppButton label="Log In" onPress={login} variant="filled" style={styles.actionButton} loading={loading} />
         </Animated.View>
 
-        <Animated.View style={entrance.slideUp(3)}>
+        <Animated.View style={entrance.slideUp(2)}>
           <View style={styles.dividerRow}>
             <View style={styles.dividerLine} />
             <Text style={styles.dividerText}>Or don't have account?</Text>

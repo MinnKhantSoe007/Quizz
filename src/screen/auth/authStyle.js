@@ -8,8 +8,7 @@ export const useStyles = themed((Colors) => ({
   },
 
   header: {
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.sm,
+    marginHorizontal: Spacing.lg,
   },
 
   scrollContent: {
@@ -26,14 +25,6 @@ export const useStyles = themed((Colors) => ({
   logo: {
     width: DIMENSIONS.width * 0.5,
     height: DIMENSIONS.width * 0.5,
-  },
-
-  title: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.xl,
-    color: Colors.primary,
-    textAlign: 'center',
-    marginBottom: Spacing.xl,
   },
 
   forgotLink: {

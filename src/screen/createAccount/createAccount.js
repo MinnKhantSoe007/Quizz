@@ -6,7 +6,7 @@ import { collection, addDoc, doc, setDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { FIREBASE_AUTH as auth, FIREBASE_STORAGE as storage, FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
 import AppButton from '../../components/AppButton';
-import BackButton from '../../components/BackButton';
+import ScreenHeader from '../../components/ScreenHeader';
 import InputField from '../../components/InputField';
 import AvatarPicker from '../../components/AvatarPicker';
 import Toast from '../../components/Toast';
@@ -135,7 +135,7 @@ export default function CreateAccount({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <BackButton disabled={loading} fallbackRoute={isPlayer ? 'StudentAuth' : 'Auth'} />
+      <ScreenHeader title={isPlayer ? 'Player Sign Up' : 'Quizzer Sign Up'} style={styles.header} disabled={loading} fallbackRoute={isPlayer ? 'StudentAuth' : 'Auth'} />
 
       <ScrollView
         automaticallyAdjustKeyboardInsets
@@ -146,7 +146,6 @@ export default function CreateAccount({ navigation, route }) {
         <Animated.View style={entrance.zoom(0)}>
           <View style={styles.avatarSection}>
             <AvatarPicker uri={profilePicture} onPress={pickImage} disabled={loading} />
-            <Text style={styles.title}>Create {isPlayer ? 'Player' : 'Quizzer'} Account</Text>
           </View>
         </Animated.View>
 

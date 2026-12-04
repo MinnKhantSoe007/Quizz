@@ -11,7 +11,7 @@ import { rememberRole } from '../../utils/session';
 import { grantRole, hasRole, isWrongCode } from '../../utils/roles';
 import { ImageResource } from '../../resource/imageResource';
 import AppButton from '../../components/AppButton';
-import BackButton from '../../components/BackButton';
+import ScreenHeader from '../../components/ScreenHeader';
 import InputField from '../../components/InputField';
 import Toast from '../../components/Toast';
 import ForgotPasswordSheet from '../../components/ForgotPasswordSheet';
@@ -31,8 +31,8 @@ export default function Auth({ navigation }) {
   const [forgotVisible, setForgotVisible] = useState(false);
   const { toastMessage, showToast } = useToast();
   const shaker = useShake();
-  // Parts: logo, title, form.
-  const entrance = useEntrance(3);
+  // Parts: logo, form.
+  const entrance = useEntrance(2);
 
   const login = async () => {
     if (!!secureCode && !!email && !!password) {
@@ -81,7 +81,7 @@ export default function Auth({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <BackButton disabled={loading} fallbackRoute="Home" />
+      <ScreenHeader title="Quizzer Login" style={styles.header} disabled={loading} fallbackRoute="Home" />
       <ScrollView
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.scrollContent}
@@ -99,10 +99,6 @@ export default function Auth({ navigation }) {
         </Animated.View>
 
         <Animated.View style={entrance.slideUp(1)}>
-          <Text style={styles.title}>Log in to quizzer account</Text>
-        </Animated.View>
-
-        <Animated.View style={entrance.slideUp(2)}>
           <Animated.View style={shaker.style('email')}>
             <InputField
               label="Email"
