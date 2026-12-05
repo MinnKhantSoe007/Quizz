@@ -20,6 +20,25 @@ export const useStyles = themed((Colors) => ({
         marginBottom: Spacing.lg,
     },
 
+    saveNotice: {
+        alignSelf: 'stretch',
+        gap: Spacing.sm,
+        marginTop: Spacing.sm,
+    },
+
+    saveNoticeText: {
+        fontFamily: FontFamily.regular,
+        fontSize: FontSize.md,
+        color: Colors.error,
+        textAlign: 'center',
+    },
+
+    questionImage: {
+        width: '100%',
+        height: 180,
+        marginBottom: Spacing.md,
+    },
+
     headerTitle: {
         flex: 1,
         fontFamily: FontFamily.bold,

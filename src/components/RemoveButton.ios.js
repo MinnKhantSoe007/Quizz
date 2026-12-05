@@ -7,7 +7,7 @@ import { useColors } from '../theme/theme';
 const BUTTON_STYLE = parseInt(Platform.Version, 10) >= 26 ? 'glassProminent' : 'borderedProminent';
 
 /** RemoveButton — small native trash button for removing a row. Android uses RemoveButton.android.js. */
-export default function RemoveButton({ onPress }) {
+export default function RemoveButton({ onPress, label = 'Remove option' }) {
   const Colors = useColors();
   return (
     <Host matchContents>
@@ -17,7 +17,7 @@ export default function RemoveButton({ onPress }) {
           buttonStyle(BUTTON_STYLE),
           buttonBorderShape('circle'),
           tint(Colors.error),
-          accessibilityLabel('Remove option'),
+          accessibilityLabel(label),
         ]}
       >
         <Image systemName="trash" size={17} color={Colors.white} modifiers={[frame({ width: 22, height: 26 })]} />

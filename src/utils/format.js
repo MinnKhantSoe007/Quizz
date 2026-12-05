@@ -31,3 +31,18 @@ export const secondsLeft = (deadline, now = Date.now()) => Math.max(0, Math.ceil
  */
 export const historyTime = (entry) =>
   entry.createdAt?.toMillis() ?? parseDateTime(entry.date)?.getTime() ?? 0;
+
+// Fisher–Yates: every order is equally likely, unlike sorting by a random number.
+export function shuffle(items) {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+// Without a minimum from the quizzer, winning takes more than half. A minimum above the total
+// (questions deleted later) means full marks, so the level can still be won.
+export const isPass = (score, total, passScore) =>
+  passScore ? score >= Math.min(passScore, total) : score > total / 2;

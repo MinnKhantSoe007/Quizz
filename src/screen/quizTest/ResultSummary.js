@@ -3,13 +3,14 @@ import { Animated } from 'react-native';
 import { useCountUp, useEntrance } from '../../animations';
 import { ImageResource } from '../../resource/imageResource';
 import { useStyles } from './style';
+import { isPass } from '../../utils/format';
 
 const STAGGER = 220;
 
 /** The score popup's content: the picture pops in, then the verdict, then the score counts up. */
-export default function ResultSummary({ score, total }) {
+export default function ResultSummary({ score, total, passScore }) {
   const styles = useStyles();
-  const passed = score > total / 2;
+  const passed = isPass(score, total, passScore);
   // Parts, in order: picture, verdict, score.
   const entrance = useEntrance(3, { stagger: STAGGER });
   const shownScore = useCountUp(score, { delay: STAGGER * 2 });

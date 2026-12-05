@@ -5,7 +5,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { categoryLink } from '../../utils/categoryLink';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
-import { collection, doc, onSnapshot, deleteDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { useStyles } from './style';
 import ScreenHeader from '../../components/ScreenHeader';
 import QuestionCard from '../../components/QuestionCard';
@@ -21,7 +21,7 @@ import Loader from '../../components/Loader';
 import EmptyState from '../../components/EmptyState';
 import { useColors } from '../../theme/theme';
 import { authenticateDevice } from '../../utils/localAuth';
-import { deleteCategory } from '../../utils/deleteData';
+import { deleteCategory, deleteQuestion } from '../../utils/deleteData';
 import { dismissKeyboardOnTap } from '../../utils/keyboard';
 
 export default function QuizCategory({ navigation, route }) {
@@ -89,7 +89,7 @@ export default function QuizCategory({ navigation, route }) {
       if (!(await authenticateDevice('Authenticate to delete this question'))) {
         return showToast('Authentication failed. Question not deleted.');
       }
-      await deleteDoc(doc(firestore, 'categories', category.id, 'quizzes', quiz.id));
+      await deleteQuestion(firestore, category.id, quiz);
     } catch (error) {
       showToast('Failed to delete question. Please try again later.');
     }

@@ -47,6 +47,8 @@ export default function Question({ navigation }) {
   const [categories, setCategories] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0); // bumped by "Try Again"
   const [userProfilePicture, setUserProfilePicture] = useState(null);
   const [sortModalVisible, setSortModalVisible] = useState(false);
   const [themeSheetVisible, setThemeSheetVisible] = useState(false);
@@ -85,6 +87,11 @@ export default function Question({ navigation }) {
         })
       );
       setCategories(data);
+      setLoadFailed(false);
+      setLoading(false);
+    }, (error) => {
+      console.log('Error fetching categories:', error);
+      setLoadFailed(true);
       setLoading(false);
     });
   }, []);
@@ -113,7 +120,13 @@ export default function Question({ navigation }) {
       unsubscribeAuth();
       if (unsubscribeCategories) unsubscribeCategories();
     };
-  }, [auth, fetchCategoriesWithCounts]));
+  }, [auth, fetchCategoriesWithCounts, attempt]));
+
+  const retryLoad = () => {
+    setLoadFailed(false);
+    setLoading(true);
+    setAttempt((count) => count + 1);
+  };
 
   // Search and sort are applied on each render, so they survive live updates.
   const filteredCategories = categories
@@ -274,6 +287,11 @@ export default function Question({ navigation }) {
       <View style={styles.listContainer}>
         {loading ? (
           <Loader style={styles.loader} />
+        ) : loadFailed ? (
+          <>
+            <EmptyState icon="category" title="Couldn't load categories" description="Check your connection and try again." />
+            <AppButton label="Try Again" onPress={retryLoad} />
+          </>
         ) : filteredCategories.length === 0 ? (
           <EmptyState
             icon={searchQuery ? 'search' : 'category'}

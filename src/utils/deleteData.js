@@ -1,4 +1,5 @@
 import { collection, doc, getDocs, query, where, writeBatch, deleteDoc } from 'firebase/firestore';
+import { deleteQuestionImage } from './questionImage.js';
 
 const BATCH_LIMIT = 500; // Firestore's maximum writes per batch
 
@@ -9,6 +10,13 @@ async function deleteAll(db, source) {
     docs.slice(i, i + BATCH_LIMIT).forEach((snapshot) => batch.delete(snapshot.ref));
     await batch.commit();
   }
+  return docs;
+}
+
+/** Deletes one question and its picture. */
+export async function deleteQuestion(db, categoryId, quiz) {
+  await deleteDoc(doc(db, 'categories', categoryId, 'quizzes', quiz.id));
+  await deleteQuestionImage(db.app, quiz.image);
 }
 
 /**
@@ -17,7 +25,8 @@ async function deleteAll(db, source) {
  */
 export async function deleteCategory(db, categoryId) {
   await deleteAll(db, query(collection(db, 'history'), where('categoryId', '==', categoryId)));
-  await deleteAll(db, collection(db, 'categories', categoryId, 'quizzes'));
+  const quizzes = await deleteAll(db, collection(db, 'categories', categoryId, 'quizzes'));
+  await Promise.all(quizzes.map((quiz) => deleteQuestionImage(db.app, quiz.data().image)));
   await deleteDoc(doc(db, 'categories', categoryId));
 }
 

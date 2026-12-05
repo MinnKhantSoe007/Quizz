@@ -2,10 +2,10 @@ import { useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 
 /**
- * useImagePicker — shared profile-photo picker used by CreateAccount and
- * UpdateAccount. Tracks the most recently picked image's local uri.
+ * useImagePicker — photo picker. Defaults to a square crop for profile pictures;
+ * pass `options` to override. Tracks the most recently picked image's local uri.
  */
-export function useImagePicker() {
+export function useImagePicker(options) {
   const [uri, setUri] = useState(null);
 
   const pickImage = async () => {
@@ -14,6 +14,7 @@ export function useImagePicker() {
       allowsEditing: true,
       aspect: [1, 1],
       quality: 1,
+      ...options,
     });
 
     if (!result.canceled) {
@@ -23,5 +24,5 @@ export function useImagePicker() {
     return result;
   };
 
-  return { uri, pickImage };
+  return { uri, pickImage, clearImage: () => setUri(null) };
 }

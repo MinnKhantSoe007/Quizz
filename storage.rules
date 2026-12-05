@@ -16,5 +16,18 @@ service firebase.storage {
         && request.resource.size < 10 * 1024 * 1024
         && request.resource.contentType.matches('image/.*');
     }
+
+    // Question pictures, in the uploader's own folder. Players view them through the download
+    // URL saved on the question, which works without these rules.
+    match /questionImages/{uid}/{fileName} {
+      function isUploader() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      allow get, delete: if isUploader();
+      allow create: if isUploader()
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
   }
 }

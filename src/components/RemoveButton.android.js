@@ -3,7 +3,7 @@ import { Host, FilledIconButton, Icon } from '@expo/ui/jetpack-compose';
 import { useColors } from '../theme/theme';
 
 /** RemoveButton — Material 3 filled icon button for removing a row. iOS uses RemoveButton.ios.js. */
-export default function RemoveButton({ onPress }) {
+export default function RemoveButton({ onPress, label = 'Remove option' }) {
   const Colors = useColors();
   return (
     <Host matchContents>
@@ -12,7 +12,7 @@ export default function RemoveButton({ onPress }) {
           source={require('../../assets/icons/delete.xml')}
           size={22}
           tint={Colors.white}
-          contentDescription="Remove option"
+          contentDescription={label}
         />
       </FilledIconButton>
     </Host>

@@ -4,7 +4,7 @@ import { Host, FilledTonalIconButton, Text as NativeText } from '@expo/ui/jetpac
 import { FontFamily, FontSize, Spacing, themed, useColors } from '../theme/theme';
 
 /** StepperField — Compose has no stepper, so two Material 3 icon buttons. iOS uses StepperField.ios.js. */
-export default function StepperField({ label, value, onChange, min = 1, max = 100 }) {
+export default function StepperField({ label, value, onChange, min = 1, max = 100, valueText = value }) {
   const Colors = useColors();
   const styles = useStyles();
   const button = (symbol, next, enabled) => (
@@ -21,7 +21,7 @@ export default function StepperField({ label, value, onChange, min = 1, max = 10
 
   return (
     <View style={styles.row}>
-      <Text style={styles.label}>{label} {value}</Text>
+      <Text style={styles.label}>{label} {valueText}</Text>
       <View style={styles.buttons}>
         {button('−', value - 1, value > min)}
         {button('+', value + 1, value < max)}

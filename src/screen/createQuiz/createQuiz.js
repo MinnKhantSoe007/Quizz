@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Animated, View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { Animated, View, Text, ScrollView, TouchableOpacity, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { collection, addDoc, updateDoc, deleteDoc, onSnapshot, doc } from 'firebase/firestore';
+import { collection, addDoc, updateDoc, onSnapshot, doc, writeBatch } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
 import AppButton from '../../components/AppButton';
@@ -12,6 +12,7 @@ import DateTimeField from '../../components/DateTimeField';
 import DateTimePickerModal from '../../components/DateTimePickerModal';
 import InputField from '../../components/InputField';
 import RemoveButton from '../../components/RemoveButton';
+import FloatingButton from '../../components/FloatingButton';
 import Loader from '../../components/Loader';
 import SegmentedControl from '@expo/ui/community/segmented-control';
 import StepperField from '../../components/StepperField';
@@ -22,6 +23,9 @@ import { useColors } from '../../theme/theme';
 import { DURATION_MINUTES, LEVEL_MODE, MIN_OPTIONS } from '../../utils/constant';
 import { authenticateDevice } from '../../utils/localAuth';
 import { formatDateTime, parseDateTime } from '../../utils/format';
+import { useImagePicker } from '../../hooks/useImagePicker';
+import { uploadQuestionImage, deleteQuestionImage } from '../../utils/questionImage';
+import { deleteQuestion } from '../../utils/deleteData';
 import { useStyles } from './style';
 
 // Filled options first, padded with blank slots up to the minimum.
@@ -48,6 +52,7 @@ export default function CreateQuiz({ route, navigation }) {
   const [levelMode, setLevelMode] = useState(isEdit ? LEVEL_MODE.EXISTING : LEVEL_MODE.NEW);
   const [level, setLevel] = useState(quiz?.level ?? '');
   const [duration, setDuration] = useState(quiz ? String(quiz.duration) : '');
+  const [passScore, setPassScore] = useState(quiz?.passScore ?? 0); // 0 means more than half
   const [startTime, setStartTime] = useState(null);
   const [endTime, setEndTime] = useState(null);
   const [picking, setPicking] = useState(null); // 'start' | 'end' | null
@@ -57,6 +62,14 @@ export default function CreateQuiz({ route, navigation }) {
   const [quizData, setQuizData] = useState([]);
   const [availableLevels, setAvailableLevels] = useState([]);
   const { toastMessage, showToast } = useToast();
+  const [savedImage, setSavedImage] = useState(quiz?.image ?? null); // null once removed
+  // Whole picture, no crop; compressed to keep uploads small.
+  const { uri: pickedImage, pickImage, clearImage } = useImagePicker({
+    allowsEditing: false,
+    aspect: undefined,
+    quality: 0.6,
+  });
+  const imageUri = pickedImage || savedImage;
   const shaker = useShake();
 
   const isExisting = levelMode === LEVEL_MODE.EXISTING;
@@ -77,6 +90,7 @@ export default function CreateQuiz({ route, navigation }) {
   useEffect(() => {
     if (!isExisting) {
       setDuration('');
+      setPassScore(0);
       setStartTime(null);
       setEndTime(null);
       return;
@@ -85,6 +99,7 @@ export default function CreateQuiz({ route, navigation }) {
     const selected = quizData.find((item) => item.level === level);
     if (selected) {
       setDuration(String(selected.duration));
+      setPassScore(selected.passScore ?? 0);
       setStartTime(parseDateTime(selected.startTime));
       setEndTime(parseDateTime(selected.endTime));
     }
@@ -157,6 +172,7 @@ export default function CreateQuiz({ route, navigation }) {
       level,
       score,
       duration,
+      passScore: passScore || null,
       startTime: startTime ? startTime.toISOString() : null,
       endTime: endTime ? endTime.toISOString() : null,
     };
@@ -164,7 +180,10 @@ export default function CreateQuiz({ route, navigation }) {
     const creatorUid = getAuth().currentUser?.uid ?? null;
 
     setSaving(true);
+    let uploaded = null;
     try {
+      if (pickedImage) uploaded = await uploadQuestionImage(firestore.app, creatorUid, pickedImage);
+      data.image = uploaded ?? savedImage;
       if (isEdit) {
         await updateDoc(doc(firestore, 'categories', categoryId, 'quizzes', quiz.id), data);
       } else {
@@ -173,8 +192,17 @@ export default function CreateQuiz({ route, navigation }) {
           creatorUid,
         });
       }
+      // The minimum belongs to the level, so its other questions take the new value too.
+      // ponytail: one batch, so 500 questions per level at most.
+      const batch = writeBatch(firestore);
+      quizData
+        .filter((item) => item.level === level && item.id !== quiz?.id && (item.passScore ?? null) !== data.passScore)
+        .forEach((item) => batch.update(doc(firestore, 'categories', categoryId, 'quizzes', item.id), { passScore: data.passScore }));
+      await batch.commit();
+      if (quiz?.image !== data.image) await deleteQuestionImage(firestore.app, quiz?.image);
       navigation.goBack();
     } catch (error) {
+      await deleteQuestionImage(firestore.app, uploaded);
       showToast(`Error saving question: ${error.message}`);
     }
     setSaving(false);
@@ -183,15 +211,15 @@ export default function CreateQuiz({ route, navigation }) {
   const handleDelete = async () => {
     setConfirmDelete(false);
     setSaving(true);
-    const deleteQuestion = async () => {
+    const remove = async () => {
       if (!(await authenticateDevice('Authenticate to delete this question'))) {
         return showToast('Authentication failed. Question not deleted.');
       }
-      await deleteDoc(doc(firestore, 'categories', categoryId, 'quizzes', quiz.id));
+      await deleteQuestion(firestore, categoryId, quiz);
       navigation.goBack();
     };
 
-    await deleteQuestion()
+    await remove()
       .catch((error) => {
         showToast(`Error deleting question: ${error.message}`);
       })
@@ -204,6 +232,9 @@ export default function CreateQuiz({ route, navigation }) {
         title={isEdit ? 'Edit Question' : 'Add Question'}
         disabled={saving}
         style={styles.header}
+        right={
+          <FloatingButton icon="image" side="inline" label="Add image" onPress={() => !saving && pickImage()} />
+        }
       />
 
       <ScrollView
@@ -214,6 +245,22 @@ export default function CreateQuiz({ route, navigation }) {
         <Animated.View style={shaker.style('question')}>
           <InputField label="Question :" placeholder="Enter the question" value={question} onChangeText={setQuestion} />
         </Animated.View>
+
+        {imageUri ? (
+          <View style={styles.imageRow}>
+            <Image source={{ uri: imageUri }} style={styles.image} resizeMode="contain" accessibilityLabel="Question image" />
+            <View style={styles.removeOption}>
+              <RemoveButton
+                label="Remove image"
+                onPress={() => {
+                  if (saving) return;
+                  clearImage();
+                  setSavedImage(null);
+                }}
+              />
+            </View>
+          </View>
+        ) : null}
 
         <Text style={styles.label}>Options :</Text>
         {options.map((option, index) => (
@@ -291,6 +338,14 @@ export default function CreateQuiz({ route, navigation }) {
             }))}
           />
         </Animated.View>
+
+        <StepperField
+          label="Win Score :"
+          value={passScore}
+          valueText={passScore || 'Over half'}
+          min={0}
+          onChange={setPassScore}
+        />
 
         <Animated.View style={shaker.style('time')}>
           <View style={styles.timeRow}>

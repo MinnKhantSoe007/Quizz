@@ -44,6 +44,17 @@ export const useStyles = themed((Colors) => ({
     paddingLeft: Spacing.sm,
     justifyContent: 'center',
   },
+  imageRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: Spacing.md,
+  },
+
+  image: {
+    flex: 1,
+    height: 180,
+  },
+
   addOption: {
     flexDirection: 'row',
     alignItems: 'center',

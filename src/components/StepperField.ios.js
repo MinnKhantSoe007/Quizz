@@ -5,12 +5,13 @@ import { fixedSize, labelsHidden } from '@expo/ui/swift-ui/modifiers';
 import { FontFamily, FontSize, Spacing, themed } from '../theme/theme';
 
 /** StepperField — label and value left, native SwiftUI stepper right. Android uses StepperField.android.js. */
-export default function StepperField({ label, value, onChange, min = 1, max = 100 }) {
+export default function StepperField({ label, value, onChange, min = 1, max = 100, valueText = value }) {
   const styles = useStyles();
   return (
     <View style={styles.row}>
-      <Text style={styles.label}>{label} {value}</Text>
-      <Host matchContents>
+      <Text style={styles.label}>{label} {valueText}</Text>
+      {/* Laid out below the screen's edge, it would otherwise be pushed out of line by the safe area. */}
+      <Host matchContents ignoreSafeArea="all">
         {/* A saved value above `max` stays reachable instead of being clamped. */}
         <Stepper
           label={label}

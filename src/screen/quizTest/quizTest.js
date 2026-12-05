@@ -1,9 +1,11 @@
-import { Text, View, TouchableOpacity, ScrollView, Pressable, Platform } from "react-native";
+import { Text, View, TouchableOpacity, ScrollView, Pressable, Platform, Image } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useStyles } from "./style";
 import { useColors } from '../../theme/theme';
 import Loader from "../../components/Loader";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import AppButton from "../../components/AppButton";
+import EmptyState from "../../components/EmptyState";
 import ResultSummary from "./ResultSummary";
 import QuizProgress from "../../components/QuizProgress";
 import React, { useState, useEffect } from "react";
@@ -14,7 +16,7 @@ import { Music } from "../../resource/music";
 import { FIREBASE_FIRESTORE as firestore } from "../../../firebaseConfig";
 import { collection, query, where, getDocs, doc, addDoc, serverTimestamp } from "firebase/firestore";
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { parseDateTime, secondsLeft } from '../../utils/format';
+import { parseDateTime, secondsLeft, shuffle } from '../../utils/format';
 
 // Outside the component: React Compiler rejects assigning to a hook's return value inside it.
 const loopForever = (player) => {
@@ -75,6 +77,9 @@ export default function QuizTest({ navigation, route }) {
   const [scoreModal, setScoreModal] = useState(false);
   const [backModal, setBackModal] = useState(false);
   const [questions, setQuestions] = useState([]);
+  const [loadError, setLoadError] = useState(null); // { title, description }
+  const [attempt, setAttempt] = useState(0); // bumped by "Try Again"
+  const [save, setSave] = useState(null); // { status: 'saving' | 'slow' | 'failed', data }
   const [quizEnded, setQuizEnded] = useState(false);
   const currentQuestion = questions[currentQuestionIndex];
   const isLastQuestion = currentQuestionIndex === questions.length - 1;
@@ -86,10 +91,24 @@ export default function QuizTest({ navigation, route }) {
     getDocs(query(quizzesRef, where("level", "==", difficultyLevel)))
       .then((snapshot) => {
         const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-        setQuestions(data.sort(() => 0.5 - Math.random()));
+        // Offline, an empty answer comes from the cache and says nothing about the server.
+        if (data.length === 0) {
+          setLoadError(snapshot.metadata.fromCache
+            ? { title: "Couldn't load questions", description: 'Check your connection and try again.' }
+            : { title: 'No questions yet', description: 'This level has no questions.' });
+        }
+        setQuestions(shuffle(data));
       })
-      .catch((error) => console.log("Error fetching data:", error));
-  }, [category, difficultyLevel]);
+      .catch((error) => {
+        console.log("Error fetching data:", error);
+        setLoadError({ title: "Couldn't load questions", description: 'Check your connection and try again.' });
+      });
+  }, [category, difficultyLevel, attempt]);
+
+  const retryLoad = () => {
+    setLoadError(null);
+    setAttempt((count) => count + 1);
+  };
 
   const musicPlayer = useAudioPlayer(Music.music.music);
   const musicStatus = useAudioPlayerStatus(musicPlayer);
@@ -123,6 +142,21 @@ export default function QuizTest({ navigation, route }) {
   const validateAnswer = (optionIndex, questionId) => {
     if (quizEnded) return; // Do not allow changes after the quiz ends
     setCurrentOptionSelected((prevSelected) => ({ ...prevSelected, [questionId]: optionIndex }));
+  };
+
+  const saveResult = async (data) => {
+    setSave({ status: 'saving', data });
+    // Offline, addDoc neither resolves nor fails: it waits for the connection.
+    const slow = setTimeout(() => setSave({ status: 'slow', data }), 5000);
+    try {
+      await addDoc(collection(firestore, 'history'), data);
+      setSave(null);
+    } catch (error) {
+      console.error('Error adding history data:', error);
+      setSave({ status: 'failed', data });
+    } finally {
+      clearTimeout(slow);
+    }
   };
 
   // Memoized by React Compiler. The end-time interval below depends on that: if this changed
@@ -165,13 +199,7 @@ export default function QuizTest({ navigation, route }) {
       percent: percentScore,
     };
 
-    try {
-      // Add the history data to Firestore
-      const historyRef = collection(firestore, 'history');
-      await addDoc(historyRef, historyData);
-    } catch (error) {
-      console.error('Error adding history data:', error);
-    }
+    await saveResult(historyData);
   };
 
   useEffect(() => {
@@ -217,6 +245,15 @@ export default function QuizTest({ navigation, route }) {
         <Text style={styles.questionText}>{question.question}</Text>
 
         <ScrollView style={styles.optionsScroll} showsVerticalScrollIndicator={false}>
+          {question.image ? (
+            <Image
+              source={{ uri: question.image }}
+              style={styles.questionImage}
+              resizeMode="contain"
+              accessibilityLabel="Question image"
+            />
+          ) : null}
+
           {question.options.filter(Boolean).map((option, optionIndex) => (
             <AnswerOption
               key={optionIndex}
@@ -239,10 +276,30 @@ export default function QuizTest({ navigation, route }) {
 
   const totalPossible = questions.reduce((total, question) => total + question.score, 0);
 
+  // Shown in the score popup and, once that is closed, on the screen.
+  const saveNotice = save && save.status !== 'saving' && (
+    <View style={styles.saveNotice}>
+      <Text style={styles.saveNoticeText}>
+        {save.status === 'failed'
+          ? "Your result wasn't saved."
+          : 'Your result is not saved yet. Keep the app open until you are back online.'}
+      </Text>
+      {save.status === 'failed' && (
+        <AppButton label="Retry Save" variant="outline" onPress={() => saveResult(save.data)} />
+      )}
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={handleSoundLogoPress} disabled={quizEnded} activeOpacity={0.75}>
+        <TouchableOpacity
+          onPress={handleSoundLogoPress}
+          disabled={quizEnded}
+          activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityLabel={musicStatus.playing ? 'Mute music' : 'Play music'}
+        >
           <Entypo
             name={musicStatus.playing ? 'sound' : 'sound-mute'}
             size={22}
@@ -254,12 +311,23 @@ export default function QuizTest({ navigation, route }) {
           {category?.title}
         </Text>
 
-        <TouchableOpacity onPress={() => setBackModal(true)} activeOpacity={0.75}>
+        <TouchableOpacity
+          // No questions means no progress to lose.
+          onPress={() => (currentQuestion ? setBackModal(true) : navigation.popTo('Category'))}
+          activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityLabel="Close quiz"
+        >
           <Ionicons name="close" size={26} color={Colors.textPrimary} />
         </TouchableOpacity>
       </View>
 
-      {!currentQuestion ? (
+      {loadError ? (
+        <>
+          <EmptyState icon="question" title={loadError.title} description={loadError.description} />
+          <AppButton label="Try Again" onPress={retryLoad} />
+        </>
+      ) : !currentQuestion ? (
         <Loader />
       ) : (
         <>
@@ -271,6 +339,8 @@ export default function QuizTest({ navigation, route }) {
               {renderQuestion(currentQuestionIndex)}
             </View>
           </View>
+
+          {saveNotice}
 
           <View style={styles.navRow}>
             {currentQuestionIndex > 0 ? (
@@ -304,7 +374,8 @@ export default function QuizTest({ navigation, route }) {
       )}
 
       <ConfirmDialog visible={scoreModal} title={null} confirmLabel="See Results" onConfirm={goHome}>
-        <ResultSummary score={score} total={totalPossible} />
+        <ResultSummary score={score} total={totalPossible} passScore={questions[0]?.passScore} />
+        {saveNotice}
       </ConfirmDialog>
 
       <ConfirmDialog

@@ -6,7 +6,9 @@
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "test": "node --test tests/categoryLink.test.mjs tests/shuffle.test.mjs",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-quizz \"node tests/firebase.test.mjs\""
   },
   "dependencies": {
     "@expo/ngrok": "^4.1.3",

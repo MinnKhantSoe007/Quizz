@@ -18,6 +18,7 @@ const load = (path, name) => {
   writeFileSync(join(dir, name), readFileSync(path));
   return import(pathToFileURL(join(dir, name)));
 };
+await load('src/utils/questionImage.js', 'questionImage.js');
 const { deleteUserData } = await load('src/utils/deleteData.js', 'deleteData.mjs');
 
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':');
