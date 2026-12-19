@@ -64,6 +64,19 @@ export default function QuizCategory({ navigation, route }) {
       return sortOption === 'score' ? a.score - b.score : 0;
     });
 
+  // One level is played at a time: the chosen chip, or the only level there is.
+  const previewLevel = activeLevel || (levels.length === 1 ? levels[0] : '');
+
+  const handlePreview = () => {
+    if (!previewLevel) return showToast('Choose a level to preview.');
+    navigation.navigate('QuizTest', {
+      category,
+      difficultyLevel: previewLevel,
+      timeLimit: quizzes.find((quiz) => quiz.level === previewLevel).duration,
+      preview: true,
+    });
+  };
+
   const handleDeleteCategory = async () => {
     setDeleting(true);
     try {
@@ -132,6 +145,15 @@ export default function QuizCategory({ navigation, route }) {
           options={[{ label: 'All', value: '' }, ...levels.map((level) => ({ label: level, value: level }))]}
           value={activeLevel}
           onSelect={setLevelFilter}
+        />
+      )}
+
+      {quizzes.length > 0 && (
+        <AppButton
+          label={previewLevel ? `Preview ${previewLevel}` : 'Preview Quiz'}
+          variant="outline"
+          onPress={handlePreview}
+          style={styles.preview}
         />
       )}
 

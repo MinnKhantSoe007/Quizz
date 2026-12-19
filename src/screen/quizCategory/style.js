@@ -7,6 +7,10 @@ export const useStyles = themed((Colors) => ({
     paddingHorizontal: Spacing.lg,
   },
 
+  preview: {
+    marginBottom: Spacing.sm,
+  },
+
   listContainer: {
     flex: 1,
     marginBottom: Spacing.xxl,

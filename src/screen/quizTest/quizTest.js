@@ -69,7 +69,10 @@ function AnswerOption({ option, index, questionId, selectedIndex, correctOption,
 export default function QuizTest({ navigation, route }) {
   const Colors = useColors();
   const styles = useStyles();
-  const { timeLimit, category, difficultyLevel } = route.params;
+  // preview: a quizzer trying their own level. Nothing is saved and the schedule is ignored.
+  const { timeLimit, category, difficultyLevel, preview } = route.params;
+  // A quizzer came from their question list, a player from the category list.
+  const leave = () => (preview ? navigation.goBack() : navigation.popTo('Category'));
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [currentOptionSelected, setCurrentOptionSelected] = useState({});
   const [isOptionDisabled, setIsOptionDisabled] = useState(false);
@@ -179,6 +182,9 @@ export default function QuizTest({ navigation, route }) {
     });
     setScore(totalScore);
 
+    // A player may still be remembered on this phone, so a preview must stop here.
+    if (preview) return;
+
     // Only signed-in players' results are saved: nobody can read a guest's.
     const studentUid = await AsyncStorage.getItem('studentUid');
     if (!studentUid || studentUid === 'guest') return;
@@ -205,14 +211,14 @@ export default function QuizTest({ navigation, route }) {
   useEffect(() => {
     // Assuming endTime is the same for all questions
     const endTime = parseDateTime(questions[0]?.endTime);
-    if (!endTime || quizEnded) return;
+    if (preview || !endTime || quizEnded) return;
 
     const timer = setInterval(() => {
       if (new Date() >= endTime) endQuiz();
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [questions, quizEnded, endQuiz]); // endQuiz changes with the answers, so it never scores stale ones
+  }, [preview, questions, quizEnded, endQuiz]); // endQuiz changes with the answers, so it never scores stale ones
 
   const goHome = () => {
     setScoreModal(false);
@@ -239,7 +245,7 @@ export default function QuizTest({ navigation, route }) {
           <Text style={styles.questionCount}>
             Question: {index + 1}/{questions.length}
           </Text>
-          <Text style={styles.levelText}>Level : {difficultyLevel}</Text>
+          <Text style={styles.levelText}>{preview ? 'Preview · ' : ''}Level : {difficultyLevel}</Text>
         </View>
 
         <Text style={styles.questionText}>{question.question}</Text>
@@ -313,7 +319,7 @@ export default function QuizTest({ navigation, route }) {
 
         <TouchableOpacity
           // No questions means no progress to lose.
-          onPress={() => (currentQuestion ? setBackModal(true) : navigation.popTo('Category'))}
+          onPress={() => (currentQuestion ? setBackModal(true) : leave())}
           activeOpacity={0.75}
           accessibilityRole="button"
           accessibilityLabel="Close quiz"
@@ -389,7 +395,7 @@ export default function QuizTest({ navigation, route }) {
         destructive
         onConfirm={() => {
           setBackModal(false);
-          navigation.popTo('Category');
+          leave();
         }}
         onCancel={() => setBackModal(false)}
       />

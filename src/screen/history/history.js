@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Text, ScrollView, View } from "react-native";
+import React, { useState, useEffect, useRef } from 'react';
+import { Text, ScrollView, View, PixelRatio } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
 import { getDocs, collection, query, where } from 'firebase/firestore';
@@ -10,6 +10,13 @@ import EmptyState from '../../components/EmptyState';
 import SelectField from '../../components/SelectField';
 import { fetchCategoryPlayers } from '../../utils/fetchCategoryPlayers';
 import { historyTime } from '../../utils/format';
+import AppButton from '../../components/AppButton';
+import ShareCard, { CARD_WIDTH, CARD_HEIGHT } from '../../components/ShareCard';
+import { shareStats } from '../../utils/shareStats';
+import { captureRef } from 'react-native-view-shot';
+import * as Sharing from 'expo-sharing';
+import { useToast } from '../../hooks/useToast';
+import Toast from '../../components/Toast';
 import { useStyles } from './style';
 
 export default function History({ navigation, route }) {
@@ -24,6 +31,27 @@ export default function History({ navigation, route }) {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);
   const [averagePercent, setAveragePercent] = useState(0);
+
+  const cardRef = useRef(null);
+  const [sharing, setSharing] = useState(false);
+  const { toastMessage, showToast } = useToast();
+
+  const shareResult = async () => {
+    setSharing(true);
+    try {
+      // Three times the card's size: 1080 x 1920, whatever the phone.
+      const uri = await captureRef(cardRef, {
+        format: 'png',
+        width: (CARD_WIDTH * 3) / PixelRatio.get(),
+        height: (CARD_HEIGHT * 3) / PixelRatio.get(),
+      });
+      await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png' });
+    } catch (error) {
+      console.error('Error sharing result:', error);
+      showToast("Couldn't share your result. Please try again.");
+    }
+    setSharing(false);
+  };
 
   useEffect(() => {
     if (!isGuest) return;
@@ -131,7 +159,32 @@ export default function History({ navigation, route }) {
             <HistoryChart points={chartPoints} />
           </View>
         )}
+
+        {/* Players share their own results only, not a quizzer viewing a player's. */}
+        {!isGuest && !loading && history.length > 0 && (
+          <AppButton label="Share Result" onPress={shareResult} loading={sharing} style={styles.shareButton} />
+        )}
       </ScrollView>
+
+      {/* Drawn off screen, only to be captured. */}
+      {!isGuest && !loading && history.length > 0 && (
+        <View
+          ref={cardRef}
+          collapsable={false}
+          style={styles.offscreen}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <ShareCard
+            playerName={studentName}
+            categoryName={category?.title}
+            levelName={selectedLevel}
+            stats={shareStats(history.map((item) => item.percent))}
+          />
+        </View>
+      )}
+
+      <Toast message={toastMessage} />
     </SafeAreaView>
   );
 }

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Host, Chart } from '@expo/ui/swift-ui';
+import { padding } from '@expo/ui/swift-ui/modifiers';
 import { useColors } from '../theme/theme';
 
 const HEIGHT = 280;
@@ -27,6 +28,8 @@ export default function HistoryChart({ points }) {
         <Host style={{ width: Math.max(cardWidth, data.length * POINT_WIDTH), height: HEIGHT }}>
           <Chart
             type="line"
+            // The y axis ends at 100, so its label and point need room above the plot.
+            modifiers={[padding({ top: 12 })]}
             data={data}
             lineStyle={{ color: Colors.primary, width: 2, pointStyle: 'circle', pointSize: 60 }}
             // Rules at 0 and 100 keep the percentage axis the same for every set of scores.

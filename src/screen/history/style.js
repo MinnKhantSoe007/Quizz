@@ -30,6 +30,15 @@ export const useStyles = themed((Colors) => ({
     marginBottom: Spacing.md,
   },
 
+  shareButton: {
+    marginVertical: Spacing.md,
+  },
+
+  offscreen: {
+    position: 'absolute',
+    left: -10000,
+  },
+
   loader: {
     marginTop: Spacing.xxl,
   },
