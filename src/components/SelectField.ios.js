@@ -1,14 +1,16 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text } from 'react-native';
 import { Host, Picker, Text as NativeText } from '@expo/ui/swift-ui';
 import { pickerStyle, tag, tint, frame, disabled as disabledModifier } from '@expo/ui/swift-ui/modifiers';
-import { Colors, FontFamily, FontSize, Spacing } from '../theme/theme';
+import { FontFamily, FontSize, Spacing, themed, useColors } from '../theme/theme';
 
 /**
  * SelectField — one compact row: label left, borderless SwiftUI menu picker right. Android uses SelectField.android.js.
  * items: [{ label, value }]. `placeholder` adds an empty first item.
  */
 export default function SelectField({ label, value, onChange, items, placeholder, disabled = false, style }) {
+  const Colors = useColors();
+  const styles = useStyles();
   const options = placeholder ? [{ label: placeholder, value: '' }, ...items] : items;
 
   return (
@@ -37,7 +39,7 @@ export default function SelectField({ label, value, onChange, items, placeholder
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((Colors) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -52,4 +54,4 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 44,
   },
-});
+}));

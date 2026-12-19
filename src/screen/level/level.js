@@ -1,21 +1,26 @@
 import React, { useState, useEffect } from "react";
-import { FlatList, Alert, View } from "react-native";
+import { FlatList, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { styles } from "./style";
+import { useStyles } from "./style";
 import { FIREBASE_FIRESTORE as firestore } from "../../../firebaseConfig";
-import { collection, doc, onSnapshot } from "firebase/firestore";
+import { collection, doc, onSnapshot, query, where } from "firebase/firestore";
 import { authenticateDevice } from "../../utils/localAuth";
 import ScreenHeader from '../../components/ScreenHeader';
+import Toast from '../../components/Toast';
+import { useToast } from '../../hooks/useToast';
 import CategoryCard from "../../components/CategoryCard";
 import FloatingButton from '../../components/FloatingButton';
 import SortSheet from "../../components/SortSheet";
 import SearchBar from "../../components/SearchBar";
 import Loader from "../../components/Loader";
 import EmptyState from '../../components/EmptyState';
-import { Colors } from "../../theme/theme";
+import { useColors } from '../../theme/theme';
 import { formatShortDateTime, parseDateTime } from "../../utils/format";
+import { dismissKeyboardOnTap } from '../../utils/keyboard';
 
 export default function Level({ navigation, route }) {
+  const Colors = useColors();
+  const styles = useStyles();
   const { category, studentName, studentUid } = route.params;
   const [loading, setLoading] = useState(false);
   const [levels, setLevels] = useState([]);
@@ -23,6 +28,29 @@ export default function Level({ navigation, route }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortModalVisible, setSortModalVisible] = useState(false);
   const [sortOption, setSortOption] = useState("");
+  const { toastMessage, showToast } = useToast();
+  const [bests, setBests] = useState({}); // level -> highest percent
+
+  useEffect(() => {
+    if (studentName === "guest") return; // Guest results aren't saved
+    // Both filters are required: the rules reject any wider history query.
+    return onSnapshot(
+      query(
+        collection(firestore, "history"),
+        where("studentUid", "==", studentUid),
+        where("categoryId", "==", category.id),
+      ),
+      (snapshot) => {
+        const next = {};
+        snapshot.forEach((entry) => {
+          const { difficultyLevel, percent } = entry.data();
+          next[difficultyLevel] = Math.max(percent, next[difficultyLevel] ?? 0);
+        });
+        setBests(next);
+      },
+      (error) => console.log("Error fetching best scores:", error),
+    );
+  }, [category.id, studentName, studentUid]);
 
   useEffect(() => {
     setLoading(true);
@@ -103,10 +131,7 @@ export default function Level({ navigation, route }) {
           category,
         });
       } else {
-        Alert.alert(
-          "Authentication Failed",
-          "You need to authenticate to play.",
-        );
+        showToast("You need to authenticate to play.");
       }
     } else {
       navigation.navigate("QuizTest", { difficultyLevel, timeLimit, category });
@@ -116,7 +141,7 @@ export default function Level({ navigation, route }) {
   const renderCategoryItem = ({ item }) => (
     <CategoryCard
       title={`Level: ${item.level}`}
-      subtitle={`Duration: ${item.duration} minutes${item.endTime ? `\nEnds ${formatShortDateTime(item.endTime)}` : ""}`}
+      subtitle={`Duration: ${item.duration} minutes${bests[item.level] === undefined ? "" : `\nBest: ${bests[item.level]}%`}${item.endTime ? `\nEnds ${formatShortDateTime(item.endTime)}` : ""}`}
       highlighted={!!(item.startTime || item.endTime)}
       onPress={() => handleLevel(item.level, item.duration)}
     />
@@ -130,7 +155,7 @@ export default function Level({ navigation, route }) {
   const clearSort = () => handleSort("");
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} {...dismissKeyboardOnTap}>
       <ScreenHeader title="Choose Level" onPress={() => navigation.popTo("Category")} />
 
       <SearchBar
@@ -151,6 +176,7 @@ export default function Level({ navigation, route }) {
           />
         ) : (
           <FlatList
+            keyboardDismissMode="on-drag"
             data={filteredCategories}
             renderItem={renderCategoryItem}
             keyExtractor={(item) => item.level}
@@ -187,6 +213,8 @@ export default function Level({ navigation, route }) {
         onSelect={handleSort}
         onClear={clearSort}
       />
+
+      <Toast message={toastMessage} />
     </SafeAreaView>
   );
 }

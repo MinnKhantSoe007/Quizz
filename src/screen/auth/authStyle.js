@@ -1,16 +1,14 @@
-import { StyleSheet } from "react-native";
-import { Colors, FontFamily, FontSize, Spacing } from "../../theme/theme";
+import { FontFamily, FontSize, Spacing, themed } from '../../theme/theme';
 import { DIMENSIONS } from "../../utils/constant";
 
-export const styles = StyleSheet.create({
+export const useStyles = themed((Colors) => ({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
   },
 
   header: {
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.sm,
+    marginHorizontal: Spacing.lg,
   },
 
   scrollContent: {
@@ -29,12 +27,15 @@ export const styles = StyleSheet.create({
     height: DIMENSIONS.width * 0.5,
   },
 
-  title: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.xl,
-    color: Colors.primary,
-    textAlign: 'center',
-    marginBottom: Spacing.xl,
+  forgotLink: {
+    alignSelf: 'flex-start',
+    marginBottom: Spacing.lg,
+  },
+
+  forgotText: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.sm,
+    color: Colors.link,
   },
 
   dividerRow: {
@@ -59,4 +60,4 @@ export const styles = StyleSheet.create({
   loader: {
     marginVertical: Spacing.xl,
   },
-});
+}));

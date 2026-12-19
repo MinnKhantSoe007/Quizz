@@ -1,7 +1,6 @@
-import { StyleSheet } from "react-native";
-import { Colors, FontFamily, FontSize, Spacing } from "../../theme/theme";
+import { Spacing, themed } from '../../theme/theme';
 
-export const styles = StyleSheet.create({
+export const useStyles = themed((Colors) => ({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -19,15 +18,12 @@ export const styles = StyleSheet.create({
     marginTop: Spacing.md,
   },
 
-  title: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.xl,
-    color: Colors.primary,
-    textAlign: 'center',
+  header: {
+    marginHorizontal: Spacing.lg,
   },
 
   actionButton: {
     width: '100%',
     marginTop: Spacing.md,
   },
-});
+}));

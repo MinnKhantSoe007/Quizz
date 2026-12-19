@@ -9,7 +9,7 @@ import {
   CircularProgressIndicator,
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth, height, size } from '@expo/ui/jetpack-compose/modifiers';
-import { Colors, FontFamily, FontSize } from '../theme/theme';
+import { FontFamily, FontSize, useColors } from '../theme/theme';
 
 const BUTTONS = { filled: Button, outline: OutlinedButton, ghost: TextButton };
 
@@ -32,8 +32,10 @@ export default function AppButton({
   disabled = false,
   loading = false,
   style,
-  color = Colors.primary,
+  color: colorProp,
 }) {
+  const Colors = useColors();
+  const color = colorProp ?? Colors.primary;
   const NativeButton = BUTTONS[variant];
   const isFilled = variant === 'filled';
   const contentColor = isFilled ? Colors.white : color;

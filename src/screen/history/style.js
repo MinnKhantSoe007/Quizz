@@ -1,7 +1,6 @@
-import { StyleSheet } from "react-native";
-import { Shadow, Colors, FontFamily, FontSize, Radius, Spacing } from "../../theme/theme";
+import { Shadow, FontFamily, FontSize, Radius, Spacing, themed } from '../../theme/theme';
 
-export const styles = StyleSheet.create({
+export const useStyles = themed((Colors) => ({
 
   container: {
     flex: 1,
@@ -10,7 +9,7 @@ export const styles = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
     padding: Spacing.lg,
     marginTop: Spacing.md,
@@ -35,4 +34,4 @@ export const styles = StyleSheet.create({
     marginTop: Spacing.xxl,
   },
 
-})
+}));

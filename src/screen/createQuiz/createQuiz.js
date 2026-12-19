@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { Animated, View, Text, ScrollView, TouchableOpacity, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { collection, addDoc, updateDoc, deleteDoc, onSnapshot, doc } from 'firebase/firestore';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { collection, addDoc, updateDoc, onSnapshot, doc, writeBatch } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
 import AppButton from '../../components/AppButton';
@@ -12,16 +12,21 @@ import DateTimeField from '../../components/DateTimeField';
 import DateTimePickerModal from '../../components/DateTimePickerModal';
 import InputField from '../../components/InputField';
 import RemoveButton from '../../components/RemoveButton';
+import FloatingButton from '../../components/FloatingButton';
 import Loader from '../../components/Loader';
 import SegmentedControl from '@expo/ui/community/segmented-control';
+import StepperField from '../../components/StepperField';
 import SelectField from '../../components/SelectField';
 import Toast from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
-import { Colors } from '../../theme/theme';
+import { useColors } from '../../theme/theme';
 import { DURATION_MINUTES, LEVEL_MODE, MIN_OPTIONS } from '../../utils/constant';
 import { authenticateDevice } from '../../utils/localAuth';
-import { digitsOnly, formatDateTime, parseDateTime } from '../../utils/format';
-import { styles } from './style';
+import { formatDateTime, parseDateTime } from '../../utils/format';
+import { useImagePicker } from '../../hooks/useImagePicker';
+import { uploadQuestionImage, deleteQuestionImage } from '../../utils/questionImage';
+import { deleteQuestion } from '../../utils/deleteData';
+import { useStyles } from './style';
 
 // Filled options first, padded with blank slots up to the minimum.
 const toOptionSlots = (saved = []) => {
@@ -30,7 +35,11 @@ const toOptionSlots = (saved = []) => {
 };
 
 /** Add Question form. Pass `quiz` in route params to edit that question instead. */
+import { useShake } from '../../animations';
+
 export default function CreateQuiz({ route, navigation }) {
+  const Colors = useColors();
+  const styles = useStyles();
   const { categoryId, quiz } = route.params;
   const isEdit = !!quiz;
   const initialOptions = toOptionSlots(quiz?.options);
@@ -39,10 +48,11 @@ export default function CreateQuiz({ route, navigation }) {
   const [options, setOptions] = useState(initialOptions);
   const [correctIndex, setCorrectIndex] = useState(Math.max(0, initialOptions.indexOf(quiz?.correct_option)));
   const [reason, setReason] = useState(quiz?.reason ?? '');
-  const [score, setScore] = useState(quiz ? String(quiz.score) : '');
+  const [score, setScore] = useState(Number(quiz?.score) || 1);
   const [levelMode, setLevelMode] = useState(isEdit ? LEVEL_MODE.EXISTING : LEVEL_MODE.NEW);
   const [level, setLevel] = useState(quiz?.level ?? '');
   const [duration, setDuration] = useState(quiz ? String(quiz.duration) : '');
+  const [passScore, setPassScore] = useState(quiz?.passScore ?? 0); // 0 means more than half
   const [startTime, setStartTime] = useState(null);
   const [endTime, setEndTime] = useState(null);
   const [picking, setPicking] = useState(null); // 'start' | 'end' | null
@@ -52,6 +62,15 @@ export default function CreateQuiz({ route, navigation }) {
   const [quizData, setQuizData] = useState([]);
   const [availableLevels, setAvailableLevels] = useState([]);
   const { toastMessage, showToast } = useToast();
+  const [savedImage, setSavedImage] = useState(quiz?.image ?? null); // null once removed
+  // Whole picture, no crop; compressed to keep uploads small.
+  const { uri: pickedImage, pickImage, clearImage } = useImagePicker({
+    allowsEditing: false,
+    aspect: undefined,
+    quality: 0.6,
+  });
+  const imageUri = pickedImage || savedImage;
+  const shaker = useShake();
 
   const isExisting = levelMode === LEVEL_MODE.EXISTING;
 
@@ -71,6 +90,7 @@ export default function CreateQuiz({ route, navigation }) {
   useEffect(() => {
     if (!isExisting) {
       setDuration('');
+      setPassScore(0);
       setStartTime(null);
       setEndTime(null);
       return;
@@ -79,6 +99,7 @@ export default function CreateQuiz({ route, navigation }) {
     const selected = quizData.find((item) => item.level === level);
     if (selected) {
       setDuration(String(selected.duration));
+      setPassScore(selected.passScore ?? 0);
       setStartTime(parseDateTime(selected.startTime));
       setEndTime(parseDateTime(selected.endTime));
     }
@@ -106,16 +127,40 @@ export default function CreateQuiz({ route, navigation }) {
     const filledOptions = options.map((option) => option.trim()).filter(Boolean);
     const correctOption = options[correctIndex].trim();
 
-    if (!question.trim() || !level.trim() || !score.trim() || !duration.trim()) {
+    if (!question.trim() || !level.trim() || !duration.trim()) {
+      shaker.shake(
+        ...[
+          !question.trim() && 'question',
+          !level.trim() && 'level',
+          !duration.trim() && 'duration',
+        ].filter(Boolean)
+      );
       return showToast('Please fill in related fields.');
     }
     if (filledOptions.length < 2 || !correctOption) {
+      // Too few: shake the empty rows. Otherwise the problem is the empty row picked as correct.
+      shaker.shake(
+        ...(filledOptions.length < 2
+          ? options.flatMap((option, index) => (option.trim() ? [] : [`option${index}`]))
+          : [`option${correctIndex}`])
+      );
       return showToast('Add at least two options and pick a filled one as correct.');
     }
+    // The correct answer is saved as text, so two identical options couldn't be told apart.
+    const trimmed = options.map((option) => option.trim());
+    const repeated = trimmed.flatMap((option, index) =>
+      option && trimmed.indexOf(option) !== index ? [`option${index}`] : []
+    );
+    if (repeated.length) {
+      shaker.shake(...repeated);
+      return showToast('Each option must be different.');
+    }
     if (startTime && endTime && endTime <= startTime) {
+      shaker.shake('time');
       return showToast('End time must be greater than start time.');
     }
     if (!isExisting && quizData.some((item) => item.level === level)) {
+      shaker.shake('level');
       return showToast("A level with the same name exists. Choose 'Add to existing level'.");
     }
 
@@ -125,44 +170,60 @@ export default function CreateQuiz({ route, navigation }) {
       correct_option: correctOption,
       reason,
       level,
-      score: parseInt(score, 10),
+      score,
       duration,
+      passScore: passScore || null,
       startTime: startTime ? startTime.toISOString() : null,
       endTime: endTime ? endTime.toISOString() : null,
     };
 
+    const creatorUid = getAuth().currentUser?.uid ?? null;
+
     setSaving(true);
+    let uploaded = null;
     try {
+      if (pickedImage) uploaded = await uploadQuestionImage(firestore.app, creatorUid, pickedImage);
+      data.image = uploaded ?? savedImage;
       if (isEdit) {
         await updateDoc(doc(firestore, 'categories', categoryId, 'quizzes', quiz.id), data);
       } else {
         await addDoc(collection(firestore, 'categories', categoryId, 'quizzes'), {
           ...data,
-          creatorUid: getAuth().currentUser?.uid ?? null,
+          creatorUid,
         });
       }
+      // The minimum belongs to the level, so its other questions take the new value too.
+      // ponytail: one batch, so 500 questions per level at most.
+      const batch = writeBatch(firestore);
+      quizData
+        .filter((item) => item.level === level && item.id !== quiz?.id && (item.passScore ?? null) !== data.passScore)
+        .forEach((item) => batch.update(doc(firestore, 'categories', categoryId, 'quizzes', item.id), { passScore: data.passScore }));
+      await batch.commit();
+      if (quiz?.image !== data.image) await deleteQuestionImage(firestore.app, quiz?.image);
       navigation.goBack();
     } catch (error) {
+      await deleteQuestionImage(firestore.app, uploaded);
       showToast(`Error saving question: ${error.message}`);
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   const handleDelete = async () => {
     setConfirmDelete(false);
     setSaving(true);
-    try {
+    const remove = async () => {
       if (!(await authenticateDevice('Authenticate to delete this question'))) {
         return showToast('Authentication failed. Question not deleted.');
       }
-      await deleteDoc(doc(firestore, 'categories', categoryId, 'quizzes', quiz.id));
+      await deleteQuestion(firestore, categoryId, quiz);
       navigation.goBack();
-    } catch (error) {
-      showToast(`Error deleting question: ${error.message}`);
-    } finally {
-      setSaving(false);
-    }
+    };
+
+    await remove()
+      .catch((error) => {
+        showToast(`Error deleting question: ${error.message}`);
+      })
+      .finally(() => setSaving(false));
   };
 
   return (
@@ -171,6 +232,9 @@ export default function CreateQuiz({ route, navigation }) {
         title={isEdit ? 'Edit Question' : 'Add Question'}
         disabled={saving}
         style={styles.header}
+        right={
+          <FloatingButton icon="image" side="inline" label="Add image" onPress={() => !saving && pickImage()} />
+        }
       />
 
       <ScrollView
@@ -178,21 +242,29 @@ export default function CreateQuiz({ route, navigation }) {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <DateTimePickerModal
-          open={picking !== null}
-          date={(picking === 'start' ? startTime : endTime) || new Date()}
-          onCancel={() => setPicking(null)}
-          onConfirm={(date) => {
-            (picking === 'start' ? setStartTime : setEndTime)(date);
-            setPicking(null);
-          }}
-        />
+        <Animated.View style={shaker.style('question')}>
+          <InputField label="Question :" placeholder="Enter the question" value={question} onChangeText={setQuestion} />
+        </Animated.View>
 
-        <InputField label="Question :" placeholder="Enter the question" value={question} onChangeText={setQuestion} />
+        {imageUri ? (
+          <View style={styles.imageRow}>
+            <Image source={{ uri: imageUri }} style={styles.image} resizeMode="contain" accessibilityLabel="Question image" />
+            <View style={styles.removeOption}>
+              <RemoveButton
+                label="Remove image"
+                onPress={() => {
+                  if (saving) return;
+                  clearImage();
+                  setSavedImage(null);
+                }}
+              />
+            </View>
+          </View>
+        ) : null}
 
         <Text style={styles.label}>Options :</Text>
         {options.map((option, index) => (
-          <View key={index} style={styles.optionRow}>
+          <Animated.View key={index} style={[styles.optionRow, shaker.style(`option${index}`)]}>
             <View style={styles.optionNumber}>
               <Text style={styles.optionNumberText}>{index + 1}</Text>
             </View>
@@ -207,7 +279,7 @@ export default function CreateQuiz({ route, navigation }) {
                 <RemoveButton onPress={() => removeOption(index)} />
               </View>
             )}
-          </View>
+          </Animated.View>
         ))}
         <TouchableOpacity style={styles.addOption} onPress={() => setOptions((prev) => [...prev, ''])}>
           <Ionicons name="add-circle-outline" size={32} color={Colors.primary} />
@@ -228,13 +300,7 @@ export default function CreateQuiz({ route, navigation }) {
 
         <InputField label="Reason :" placeholder="Enter Reason" value={reason} onChangeText={setReason} />
 
-        <InputField
-          label="Score :"
-          placeholder="Enter Score"
-          value={score}
-          onChangeText={(text) => setScore(digitsOnly(text))}
-          keyboardType="number-pad"
-        />
+        <StepperField label="Score :" value={score} onChange={setScore} />
 
         <SegmentedControl
           style={styles.segmented}
@@ -246,49 +312,63 @@ export default function CreateQuiz({ route, navigation }) {
           }
         />
 
-        {isExisting ? (
-          <SelectField
-            label="Level :"
-            value={level}
-            onChange={setLevel}
-            items={availableLevels.map((item) => ({ label: item, value: item }))}
-          />
-        ) : (
-          <InputField label="Level :" placeholder="Enter Level" value={level} onChangeText={setLevel} />
-        )}
+        <Animated.View style={shaker.style('level')}>
+          {isExisting ? (
+            <SelectField
+              label="Level :"
+              value={level}
+              onChange={setLevel}
+              items={availableLevels.map((item) => ({ label: item, value: item }))}
+            />
+          ) : (
+            <InputField label="Level :" placeholder="Enter Level" value={level} onChangeText={setLevel} />
+          )}
+        </Animated.View>
 
-        <SelectField
-          label="Duration :"
-          value={duration}
-          onChange={setDuration}
-          placeholder="Select duration"
-          disabled={isExisting}
-          items={durationChoices.map((minutes) => ({
-            label: `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`,
-            value: String(minutes),
-          }))}
+        <Animated.View style={shaker.style('duration')}>
+          <SelectField
+            label="Duration :"
+            value={duration}
+            onChange={setDuration}
+            placeholder="Select duration"
+            disabled={isExisting}
+            items={durationChoices.map((minutes) => ({
+              label: `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`,
+              value: String(minutes),
+            }))}
+          />
+        </Animated.View>
+
+        <StepperField
+          label="Win Score :"
+          value={passScore}
+          valueText={passScore || 'Over half'}
+          min={0}
+          onChange={setPassScore}
         />
 
-        <View style={styles.timeRow}>
-          <View style={styles.timeCol}>
-            <Text style={styles.label}>Start Time :</Text>
-            <DateTimeField
-              value={formatDateTime(startTime)}
-              placeholder="Select Start Time"
-              disabled={isExisting}
-              onPress={() => setPicking('start')}
-            />
+        <Animated.View style={shaker.style('time')}>
+          <View style={styles.timeRow}>
+            <View style={styles.timeCol}>
+              <Text style={styles.label}>Start Time :</Text>
+              <DateTimeField
+                value={formatDateTime(startTime)}
+                placeholder="Select Start Time"
+                disabled={isExisting}
+                onPress={() => setPicking('start')}
+              />
+            </View>
+            <View style={styles.timeCol}>
+              <Text style={styles.label}>End Time :</Text>
+              <DateTimeField
+                value={formatDateTime(endTime)}
+                placeholder="Select End Time"
+                disabled={isExisting}
+                onPress={() => setPicking('end')}
+              />
+            </View>
           </View>
-          <View style={styles.timeCol}>
-            <Text style={styles.label}>End Time :</Text>
-            <DateTimeField
-              value={formatDateTime(endTime)}
-              placeholder="Select End Time"
-              disabled={isExisting}
-              onPress={() => setPicking('end')}
-            />
-          </View>
-        </View>
+        </Animated.View>
 
         {loading ? (
           <Loader />
@@ -314,6 +394,16 @@ export default function CreateQuiz({ route, navigation }) {
           </>
         )}
       </ScrollView>
+
+      <DateTimePickerModal
+        open={picking !== null}
+        date={(picking === 'start' ? startTime : endTime) || new Date()}
+        onCancel={() => setPicking(null)}
+        onConfirm={(date) => {
+          (picking === 'start' ? setStartTime : setEndTime)(date);
+          setPicking(null);
+        }}
+      />
 
       <ConfirmDialog
         visible={confirmDelete}

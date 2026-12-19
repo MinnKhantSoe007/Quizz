@@ -1,13 +1,9 @@
 import React, { useState } from 'react';
-import {
+import { TouchableOpacity, ScrollView, Animated,
   Text,
   View,
-  Image,
-  KeyboardAvoidingView,
-  ScrollView,
-  StyleSheet,
-  Platform,
-} from 'react-native';
+  Image
+  } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '../../../firebaseConfig';
@@ -15,26 +11,34 @@ import { rememberRole } from '../../utils/session';
 import { grantRole, hasRole, isWrongCode } from '../../utils/roles';
 import { ImageResource } from '../../resource/imageResource';
 import AppButton from '../../components/AppButton';
-import BackButton from '../../components/BackButton';
+import ScreenHeader from '../../components/ScreenHeader';
 import InputField from '../../components/InputField';
 import Toast from '../../components/Toast';
+import ForgotPasswordSheet from '../../components/ForgotPasswordSheet';
 import { useToast } from '../../hooks/useToast';
-import { Colors, FontFamily, FontSize, Spacing } from '../../theme/theme';
+import { FontFamily, FontSize } from '../../theme/theme';
 import { DIMENSIONS } from '../../utils/constant';
-import { styles } from './authStyle';
+import { useStyles } from './authStyle';
+import { useEntrance, useShake } from '../../animations';
+import { digitsOnly } from '../../utils/format';
 
 export default function Auth({ navigation }) {
+  const styles = useStyles();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [secureCode, setSecureCode] = useState('');
   const [loading, setLoading] = useState(false);
+  const [forgotVisible, setForgotVisible] = useState(false);
   const { toastMessage, showToast } = useToast();
+  const shaker = useShake();
+  // Parts: logo, form.
+  const entrance = useEntrance(2);
 
   const login = async () => {
     if (!!secureCode && !!email && !!password) {
       setLoading(true);
 
-      try {
+      const signInQuizzer = async () => {
         const response = await signInWithEmailAndPassword(auth, email, password);
 
         if (!response.user.emailVerified) {
@@ -53,71 +57,89 @@ export default function Auth({ navigation }) {
           await grantRole(response.user.uid, 'quizzer', secureCode);
         } catch (error) {
           await signOut(auth);
+          if (isWrongCode(error)) shaker.shake('code');
           showToast(isWrongCode(error) ? 'Incorrect secure code.' : error.message);
           return;
         }
 
         await rememberRole('quizzer');
         navigation.navigate('Question');
-      } catch (error) {
-        console.log(error);
-        showToast(error.message);
-      } finally {
-        setLoading(false);
-      }
+      };
+
+      await signInQuizzer()
+        .catch((error) => {
+          console.log(error);
+          if (error.code?.startsWith('auth/')) shaker.shake('email', 'password');
+          showToast(error.message);
+        })
+        .finally(() => setLoading(false));
     } else {
+      shaker.shake(...[!email && 'email', !password && 'password', !secureCode && 'code'].filter(Boolean));
       showToast('Please enter all fields correctly.');
     }
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      <BackButton disabled={loading} fallbackRoute="Home" />
+      <ScreenHeader title="Quizzer Login" style={styles.header} disabled={loading} fallbackRoute="Home" />
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.logoWrapper}>
-          <Image
-            source={ImageResource.logo.icon_logo}
-            style={styles.logo}
-            resizeMode="contain"
-          />
-        </View>
+        <Animated.View style={entrance.zoom(0)}>
+          <View style={styles.logoWrapper}>
+            <Image
+              source={ImageResource.logo.icon_logo}
+              style={styles.logo}
+              resizeMode="contain"
+            />
+          </View>
+        </Animated.View>
 
-        <Text style={styles.title}>Log in to quizzer account</Text>
+        <Animated.View style={entrance.slideUp(1)}>
+          <Animated.View style={shaker.style('email')}>
+            <InputField
+              label="Email"
+              placeholder="Contact@gmail.com"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+            />
+          </Animated.View>
 
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <InputField
-            label="Email"
-            placeholder="Contact@gmail.com"
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-          />
+          <Animated.View style={shaker.style('password')}>
+            <InputField
+              label="Password"
+              placeholder="*****************"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete="password"
+            />
+          </Animated.View>
 
-          <InputField
-            label="Password"
-            placeholder="*****************"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoCapitalize="none"
-            autoComplete="password"
-            textContentType="password"
-          />
+          <Animated.View style={shaker.style('code')}>
+            <InputField
+              label="Secure Code"
+              placeholder="Enter secure code"
+              value={secureCode}
+              onChangeText={setSecureCode}
+              filter={digitsOnly}
+              secureTextEntry
+              keyboardType="number-pad"
+              // Stops iOS reading password + code as a signup form ("Use Strong Password").
+              autoComplete="one-time-code"
+            />
+          </Animated.View>
 
-          <InputField
-            label="Secure Code"
-            placeholder="Enter secure code"
-            value={secureCode}
-            onChangeText={setSecureCode}
-            secureTextEntry
-            autoCapitalize="none"
-          />
+          <TouchableOpacity onPress={() => setForgotVisible(true)} style={styles.forgotLink} disabled={loading}>
+            <Text style={styles.forgotText}>Forgot Password?</Text>
+          </TouchableOpacity>
 
           <AppButton label="Log In" onPress={login} variant="filled" loading={loading} />
 
@@ -133,8 +155,16 @@ export default function Auth({ navigation }) {
             variant="outline"
             disabled={loading}
           />
-        </KeyboardAvoidingView>
+        </Animated.View>
       </ScrollView>
+
+      <ForgotPasswordSheet
+        visible={forgotVisible}
+        email={email}
+        onChangeEmail={setEmail}
+        onClose={() => setForgotVisible(false)}
+        onSent={() => showToast('Reset link sent. Check your email.', 'success')}
+      />
 
       <Toast message={toastMessage} />
     </SafeAreaView>

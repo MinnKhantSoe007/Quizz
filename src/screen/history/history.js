@@ -1,20 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { Text, ScrollView, View, Dimensions } from "react-native";
+import { Text, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
-import { getDocs, collection } from 'firebase/firestore';
-import { LineChart } from 'react-native-chart-kit';
+import { getDocs, collection, query, where } from 'firebase/firestore';
+import HistoryChart from '../../components/HistoryChart';
 import ScreenHeader from '../../components/ScreenHeader';
 import Loader from '../../components/Loader';
 import EmptyState from '../../components/EmptyState';
 import SelectField from '../../components/SelectField';
-import { fetchAllPlayers } from '../../utils/fetchAllPlayers';
-import { Colors } from '../../theme/theme';
-import { styles } from './style';
+import { fetchCategoryPlayers } from '../../utils/fetchCategoryPlayers';
+import { historyTime } from '../../utils/format';
+import { useStyles } from './style';
 
 export default function History({ navigation, route }) {
+  const styles = useStyles();
 
-  const screenWidth = Dimensions.get("window").width;
   const { studentName, studentUid, category, filteredCategories } = route?.params;
   const isGuest = studentName === "guest";
   const [levels] = useState(isGuest ? filteredCategories : filteredCategories.map(item => item.level));
@@ -31,78 +31,64 @@ export default function History({ navigation, route }) {
     const loadPlayers = async () => {
       setLoading(true);
       try {
-        const allPlayers = await fetchAllPlayers(firestore);
-        setPlayers(allPlayers);
-        if (allPlayers.length > 0) setSelectedPlayer(allPlayers[0]);
+        const categoryPlayers = await fetchCategoryPlayers(firestore, category.id);
+        setPlayers(categoryPlayers);
+        if (categoryPlayers.length > 0) setSelectedPlayer(categoryPlayers[0]);
       } catch (error) {
         console.error('Error fetching players:', error);
-      } finally {
-        setLoading(false);
       }
+      setLoading(false);
     };
 
     loadPlayers();
-  }, [isGuest]);
+  }, [isGuest, category?.id]);
 
   useEffect(() => {
     if (isGuest && !selectedPlayer) return;
 
     const fetchHistory = async () => {
-      setLoading(true);
-      try {
-        const querySnapshot = await getDocs(collection(firestore, 'history'));
-        const historyData = querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+      // Matched by account ID: older results keep the name used before a rename.
+      const uidToFilter = isGuest ? selectedPlayer.id : studentUid;
 
-        const nameToFilter = isGuest ? selectedPlayer.name : studentName;
-        const uidToFilter = isGuest ? selectedPlayer.id : studentUid;
+      // Both filters are required: the rules reject any wider history query.
+      const querySnapshot = await getDocs(query(
+        collection(firestore, 'history'),
+        where('studentUid', '==', uidToFilter),
+        where('categoryId', '==', category.id)
+      ));
 
-        const filteredData = historyData.filter((item) =>
-          item.studentName === nameToFilter &&
-          item.studentUid === uidToFilter &&
-          item.categoryName === category?.title &&
-          item.difficultyLevel === selectedLevel
-        );
+      const filteredData = querySnapshot.docs
+        .map((doc) => ({ id: doc.id, ...doc.data() }))
+        .filter((item) => item.difficultyLevel === selectedLevel)
+        .sort((a, b) => historyTime(a) - historyTime(b)); // Oldest first
 
-        setHistory(filteredData);
+      setHistory(filteredData);
 
-        if (filteredData.length > 0) {
-          const totalPercent = filteredData.reduce((acc, item) => acc + item.percent, 0);
-          setAveragePercent((totalPercent / filteredData.length).toFixed(2));
-        } else {
-          setAveragePercent(0);
-        }
-      } catch (error) {
-        console.error('Error fetching history:', error);
-      } finally {
-        setLoading(false);
+      if (filteredData.length > 0) {
+        const totalPercent = filteredData.reduce((acc, item) => acc + item.percent, 0);
+        setAveragePercent((totalPercent / filteredData.length).toFixed(2));
+      } else {
+        setAveragePercent(0);
       }
     };
 
-    fetchHistory();
+    setLoading(true);
+    fetchHistory()
+      .catch((error) => {
+        console.error('Error fetching history:', error);
+        setHistory([]);
+        setAveragePercent(0);
+      })
+      .finally(() => setLoading(false));
   }, [category?.id, selectedLevel, selectedPlayer, isGuest, studentName, studentUid]);
 
-  const chartConfig = {
-    backgroundGradientFrom: Colors.white,
-    backgroundGradientFromOpacity: 0,
-    backgroundGradientTo: Colors.white,
-    backgroundGradientToOpacity: 0,
-    color: (opacity = 1) => `rgba(127, 17, 224, ${opacity})`,
-    labelColor: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
-    strokeWidth: 2,
-    barPercentage: 0.5,
-    useShadowColorFromDataset: false,
-  };
-
-  const chartData = {
-    labels: history.map(item => item.date.split(',')[0]),
-    datasets: [
-      {
-        data: history.map(item => item.percent),
-        color: (opacity = 1) => `rgba(127, 17, 224, ${opacity})`,
-        strokeWidth: 2,
-      },
-    ],
-  };
+  const chartPoints = history.map((item) => {
+    const time = historyTime(item);
+    return {
+      label: time ? new Date(time).toLocaleDateString() : (item.date?.split(',')[0] ?? ''),
+      percent: item.percent,
+    };
+  });
 
   return (
     <SafeAreaView style={styles.container}>
@@ -111,7 +97,7 @@ export default function History({ navigation, route }) {
       <ScrollView showsVerticalScrollIndicator={false}>
         {isGuest && (
           players.length === 0 && !loading ? (
-            <EmptyState icon="player" title="No players yet" />
+            <EmptyState icon="player" title="No players yet" description="Players appear after they finish a quiz here." />
           ) : (
             <SelectField
               label="Player :"
@@ -135,23 +121,14 @@ export default function History({ navigation, route }) {
 
         {loading ? (
           <Loader style={styles.loader} />
-        ) : history.length === 0 ? (
+        ) : isGuest && players.length === 0 ? null : history.length === 0 ? (
           <EmptyState icon="history" title="No results yet" description="Scores appear after a quiz is played." />
         ) : (
           <View style={styles.card}>
             <Text style={styles.overallLabel}>Overall Percentage</Text>
             <Text style={styles.overallPercent}>{averagePercent}%</Text>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <LineChart
-                data={chartData}
-                width={history.length === 1 ? screenWidth : screenWidth * history.length * 0.5}
-                height={280}
-                verticalLabelRotation={30}
-                chartConfig={chartConfig}
-                bezier
-              />
-            </ScrollView>
+            <HistoryChart points={chartPoints} />
           </View>
         )}
       </ScrollView>

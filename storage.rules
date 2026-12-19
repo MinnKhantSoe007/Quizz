@@ -1,0 +1,33 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // One picture per account, at profilePictures/<uid>.jpg; only that account can touch it.
+    // The app shows pictures through download URLs, whose token works without these rules,
+    // so anyone given a URL (e.g. from a users or players record) can still view that picture.
+    match /profilePictures/{fileName} {
+      function isOwnPicture() {
+        return request.auth != null && fileName == request.auth.uid + '.jpg';
+      }
+
+      allow get, delete: if isOwnPicture();
+      allow create, update: if isOwnPicture()
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Question pictures, in the uploader's own folder. Players view them through the download
+    // URL saved on the question, which works without these rules.
+    match /questionImages/{uid}/{fileName} {
+      function isUploader() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      allow get, delete: if isUploader();
+      allow create: if isUploader()
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+  }
+}

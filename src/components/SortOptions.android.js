@@ -1,10 +1,11 @@
 import React from 'react';
 import { Host, Column, ListItem, RadioButton, Text } from '@expo/ui/jetpack-compose';
 import { selectable, selectableGroup } from '@expo/ui/jetpack-compose/modifiers';
-import { Colors } from '../theme/theme';
+import { useColors } from '../theme/theme';
 
 /** SortOptions — Material 3 list rows with radio buttons. iOS uses SortOptions.ios.js. */
 export default function SortOptions({ options, value, onSelect }) {
+  const Colors = useColors();
   return (
     <Host matchContents={{ vertical: true }}>
       <Column modifiers={[selectableGroup()]}>

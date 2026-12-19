@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { View, FlatList } from 'react-native';
+import { View, FlatList, Text, Share } from 'react-native';
+import BottomSheet, { BottomSheetView } from '@expo/ui/community/bottom-sheet';
+import QRCode from 'react-native-qrcode-svg';
+import { categoryLink } from '../../utils/categoryLink';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
-import { collection, doc, onSnapshot, deleteDoc } from 'firebase/firestore';
-import { styles } from './style';
+import { collection, doc, onSnapshot } from 'firebase/firestore';
+import { useStyles } from './style';
 import ScreenHeader from '../../components/ScreenHeader';
 import QuestionCard from '../../components/QuestionCard';
 import SearchBar from '../../components/SearchBar';
@@ -11,21 +14,31 @@ import FilterChips from '../../components/FilterChips';
 import FloatingButton from '../../components/FloatingButton';
 import SortSheet from '../../components/SortSheet';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import Toast from '../../components/Toast';
+import { useToast } from '../../hooks/useToast';
+import AppButton from '../../components/AppButton';
 import Loader from '../../components/Loader';
 import EmptyState from '../../components/EmptyState';
-import { Colors } from '../../theme/theme';
+import { useColors } from '../../theme/theme';
 import { authenticateDevice } from '../../utils/localAuth';
+import { deleteCategory, deleteQuestion } from '../../utils/deleteData';
+import { dismissKeyboardOnTap } from '../../utils/keyboard';
 
 export default function QuizCategory({ navigation, route }) {
+  const Colors = useColors();
+  const styles = useStyles();
   const { category } = route.params;
   const [quizzes, setQuizzes] = useState([]);
   const [levelFilter, setLevelFilter] = useState('');
   const [loading, setLoading] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const { toastMessage, showToast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [sortModalVisible, setSortModalVisible] = useState(false);
   const [sortOption, setSortOption] = useState('');
   const [quizToDelete, setQuizToDelete] = useState(null);
+  const [qrVisible, setQrVisible] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -52,16 +65,20 @@ export default function QuizCategory({ navigation, route }) {
     });
 
   const handleDeleteCategory = async () => {
+    setDeleting(true);
     try {
       if (!(await authenticateDevice('Authenticate to delete this category'))) {
         setDeleteModalVisible(false);
-        return alert('Authentication failed. Category not deleted.');
+        return showToast('Authentication failed. Category not deleted.');
       }
-      await deleteDoc(doc(firestore, 'categories', category.id));
+      await deleteCategory(firestore, category.id);
+      setDeleteModalVisible(false);
       navigation.goBack();
     } catch (error) {
       setDeleteModalVisible(false);
-      alert('Failed to delete category. Please try again later.');
+      showToast('Failed to delete category. Please try again later.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -70,11 +87,11 @@ export default function QuizCategory({ navigation, route }) {
     setQuizToDelete(null);
     try {
       if (!(await authenticateDevice('Authenticate to delete this question'))) {
-        return alert('Authentication failed. Question not deleted.');
+        return showToast('Authentication failed. Question not deleted.');
       }
-      await deleteDoc(doc(firestore, 'categories', category.id, 'quizzes', quiz.id));
+      await deleteQuestion(firestore, category.id, quiz);
     } catch (error) {
-      alert('Failed to delete question. Please try again later.');
+      showToast('Failed to delete question. Please try again later.');
     }
   };
 
@@ -94,7 +111,7 @@ export default function QuizCategory({ navigation, route }) {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} {...dismissKeyboardOnTap}>
       <ScreenHeader
         title={category.title}
         fallbackRoute="Question"
@@ -129,6 +146,7 @@ export default function QuizCategory({ navigation, route }) {
           />
         ) : (
           <FlatList
+            keyboardDismissMode="on-drag"
             data={filteredQuizzes}
             renderItem={renderQuizItem}
             keyExtractor={(item) => item.id}
@@ -151,6 +169,8 @@ export default function QuizCategory({ navigation, route }) {
           })
         }
       />
+
+      <FloatingButton icon="qr" side="center" color={Colors.success} onPress={() => setQrVisible(true)} />
 
       <FloatingButton icon="add" onPress={() => navigation.navigate('CreateQuiz', { categoryId: category.id })} />
 
@@ -177,12 +197,38 @@ export default function QuizCategory({ navigation, route }) {
 
       <ConfirmDialog
         visible={deleteModalVisible}
-        message="All quizzes in this category will be deleted."
+        message="All quizzes and player results in this category will be deleted."
+        loading={deleting}
         confirmLabel="Delete"
         destructive
         onConfirm={handleDeleteCategory}
         onCancel={() => setDeleteModalVisible(false)}
       />
+
+      <BottomSheet
+        index={qrVisible ? 0 : -1}
+        enableDynamicSizing
+        enablePanDownToClose
+        onClose={() => setQrVisible(false)}
+      >
+        <BottomSheetView style={styles.qrSheet}>
+          <Text style={styles.qrTitle}>{category.title}</Text>
+          <Text style={styles.qrHint}>Players scan this with their camera.</Text>
+          {/* Black on white in both themes, with a margin: scanners need the contrast. */}
+          <View style={styles.qr} accessible accessibilityLabel={`QR code for ${category.title}`}>
+            <QRCode value={categoryLink(category.id)} size={220} />
+          </View>
+          <AppButton
+            label="Share"
+            style={styles.qrShare}
+            onPress={() =>
+              Share.share({ message: `Play "${category.title}" on QuizLab: ${categoryLink(category.id)}` })
+            }
+          />
+        </BottomSheetView>
+      </BottomSheet>
+
+      <Toast message={toastMessage} />
     </SafeAreaView>
   );
 }
