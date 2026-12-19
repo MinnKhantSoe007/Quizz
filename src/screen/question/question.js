@@ -1,58 +1,69 @@
 import React, { useState, useCallback } from 'react';
-import {
+import { Animated,
   View,
   Text,
   FlatList,
   Image,
-  TouchableOpacity,
-  StyleSheet,
-} from 'react-native';
+  TouchableOpacity
+  } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
-import { getAuth, onAuthStateChanged, signOut, deleteUser } from 'firebase/auth';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { getAuth, onAuthStateChanged, signOut } from 'firebase/auth';
 import {
   collection,
   onSnapshot,
   where,
   query,
-  getDocs,
+  getCountFromServer,
   addDoc,
-  writeBatch,
 } from 'firebase/firestore';
 import { FIREBASE_FIRESTORE as firestore } from '../../../firebaseConfig';
 import AppButton from '../../components/AppButton';
 import InputField from '../../components/InputField';
-import CategoryCard from '../../components/CategoryCard';
+import MenuCard from '../../components/MenuCard';
 import FloatingButton from '../../components/FloatingButton';
 import SortSheet from '../../components/SortSheet';
 import SearchBar from '../../components/SearchBar';
 import Loader from '../../components/Loader';
 import EmptyState from '../../components/EmptyState';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import ThemeSheet from '../../components/ThemeSheet';
 import DropdownMenu from '../../components/DropdownMenu';
 import BottomSheet, { BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import Toast from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
-import { Colors } from '../../theme/theme';
+import { useColors } from '../../theme/theme';
 import { forgetRole } from '../../utils/session';
 import { authenticateDevice } from '../../utils/localAuth';
-import { styles } from './style';
+import { deleteAccount, deleteWarning } from '../../utils/deleteAccount';
+import { useStyles } from './style';
+import { useShake } from '../../animations';
+import { deleteCategory } from '../../utils/deleteData';
 
 export default function Question({ navigation }) {
+  const Colors = useColors();
+  const styles = useStyles();
   const [categories, setCategories] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0); // bumped by "Try Again"
   const [userProfilePicture, setUserProfilePicture] = useState(null);
   const [sortModalVisible, setSortModalVisible] = useState(false);
+  const [themeSheetVisible, setThemeSheetVisible] = useState(false);
   const [sortOption, setSortOption] = useState('');
   const [addModalVisible, setAddModalVisible] = useState(false);
   const [deckName, setDeckName] = useState('');
   const [creating, setCreating] = useState(false);
-  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [deleteMessage, setDeleteMessage] = useState(''); // non-empty shows the dialog
+  const [deleting, setDeleting] = useState(false);
   const [signOutModalVisible, setSignOutModalVisible] = useState(false);
+  const [categoryToDelete, setCategoryToDelete] = useState(null);
+  const [deletingCategory, setDeletingCategory] = useState(false);
   const auth = getAuth();
   const { toastMessage, showToast } = useToast();
+  const shaker = useShake();
 
   const fetchCategoriesWithCounts = useCallback((userId) => {
     const categoriesQuery = query(
@@ -63,17 +74,24 @@ export default function Question({ navigation }) {
     return onSnapshot(categoriesQuery, async (snapshot) => {
       const data = await Promise.all(
         snapshot.docs.map(async (docSnap) => {
-          const quizzesSnap = await getDocs(
+          // Counts on the server, so no question is downloaded. Unlike a read, it fails offline:
+          // the card then shows no count rather than holding up the whole list.
+          const quizCount = await getCountFromServer(
             collection(firestore, 'categories', docSnap.id, 'quizzes')
-          );
+          ).then((snap) => snap.data().count, () => undefined);
           return {
             id: docSnap.id,
             ...docSnap.data(),
-            quizCount: quizzesSnap.size,
+            quizCount,
           };
         })
       );
       setCategories(data);
+      setLoadFailed(false);
+      setLoading(false);
+    }, (error) => {
+      console.log('Error fetching categories:', error);
+      setLoadFailed(true);
       setLoading(false);
     });
   }, []);
@@ -102,7 +120,13 @@ export default function Question({ navigation }) {
       unsubscribeAuth();
       if (unsubscribeCategories) unsubscribeCategories();
     };
-  }, [auth, fetchCategoriesWithCounts]));
+  }, [auth, fetchCategoriesWithCounts, attempt]));
+
+  const retryLoad = () => {
+    setLoadFailed(false);
+    setLoading(true);
+    setAttempt((count) => count + 1);
+  };
 
   // Search and sort are applied on each render, so they survive live updates.
   const filteredCategories = categories
@@ -136,35 +160,43 @@ export default function Question({ navigation }) {
     }
   };
 
-  const handleDeleteProfilePress = () => {
-    setDeleteModalVisible(true);
+  const handleDeleteProfilePress = async () => {
+    setDeleteMessage(await deleteWarning(auth.currentUser.uid));
   };
 
   const handleConfirmDelete = async () => {
+    setDeleting(true);
     try {
       if (!(await authenticateDevice('Authenticate to delete your account'))) {
-        setDeleteModalVisible(false);
+        setDeleteMessage('');
         return showToast('Authentication failed. Account not deleted.');
       }
 
-      const user = auth.currentUser;
-      const categoriesQuery = query(
-        collection(firestore, 'categories'),
-        where('creatorUid', '==', user.uid)
-      );
-      const categoriesSnapshot = await getDocs(categoriesQuery);
+      await deleteAccount(auth.currentUser);
 
-      const batch = writeBatch(firestore);
-      categoriesSnapshot.forEach((docSnap) => batch.delete(docSnap.ref));
-      await batch.commit();
-      await deleteUser(user);
-      await forgetRole();
-
-      setDeleteModalVisible(false);
+      setDeleteMessage('');
       navigation.popTo('Home');
     } catch (error) {
-      setDeleteModalVisible(false);
+      setDeleteMessage('');
       showToast(error.message);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const handleDeleteCategory = async () => {
+    setDeletingCategory(true);
+    try {
+      if (!(await authenticateDevice('Authenticate to delete this category'))) {
+        return showToast('Authentication failed. Category not deleted.');
+      }
+      await deleteCategory(firestore, categoryToDelete.id);
+    } catch (error) {
+      console.log(error);
+      showToast('Failed to delete category. Please try again later.');
+    } finally {
+      setCategoryToDelete(null);
+      setDeletingCategory(false);
     }
   };
 
@@ -189,6 +221,7 @@ export default function Question({ navigation }) {
     const title = deckName.trim();
 
     if (!title) {
+      shaker.shake('category');
       showToast('Please enter a category name.');
       return;
     }
@@ -206,16 +239,19 @@ export default function Question({ navigation }) {
     } catch (error) {
       showToast('Error creating category.');
       console.log(error);
-    } finally {
-      setCreating(false);
     }
+    setCreating(false);
   };
 
   const renderCategoryItem = ({ item }) => (
-    <CategoryCard
+    <MenuCard
+      items={[
+        { label: 'View', onPress: () => handleCategoryPress(item) },
+        { label: 'Delete', onPress: () => setCategoryToDelete(item), danger: true },
+      ]}
       badge={item.title}
       title={item.title}
-      subtitle={`${item.quizCount ?? 0} Quiz${(item.quizCount ?? 0) === 1 ? '' : 's'}`}
+      subtitle={item.quizCount === undefined ? undefined : `${item.quizCount} Quiz${item.quizCount === 1 ? '' : 'zes'}`}
       onPress={() => handleCategoryPress(item)}
     />
   );
@@ -227,6 +263,7 @@ export default function Question({ navigation }) {
         <DropdownMenu
           items={[
             { label: 'Update Profile', onPress: handleUpdateProfile },
+            { label: 'Appearance', onPress: () => setThemeSheetVisible(true) },
             { label: 'Sign Out', onPress: handleSignOutPress },
             { label: 'Delete Profile', onPress: handleDeleteProfilePress, danger: true },
           ]}
@@ -250,6 +287,11 @@ export default function Question({ navigation }) {
       <View style={styles.listContainer}>
         {loading ? (
           <Loader style={styles.loader} />
+        ) : loadFailed ? (
+          <>
+            <EmptyState icon="category" title="Couldn't load categories" description="Check your connection and try again." />
+            <AppButton label="Try Again" onPress={retryLoad} />
+          </>
         ) : filteredCategories.length === 0 ? (
           <EmptyState
             icon={searchQuery ? 'search' : 'category'}
@@ -290,12 +332,14 @@ export default function Question({ navigation }) {
         <BottomSheetView style={styles.addModalCard}>
           <Text style={styles.addModalTitle}>Add Categories</Text>
 
-          <InputField
-            label="Custom Category"
-            placeholder="Enter your custom name"
-            value={deckName}
-            onChangeText={setDeckName}
-          />
+          <Animated.View style={shaker.style('category')}>
+            <InputField
+              label="Custom Category"
+              placeholder="Enter your custom name"
+              value={deckName}
+              onChangeText={setDeckName}
+            />
+          </Animated.View>
 
           <AppButton
             label="Create"
@@ -315,13 +359,18 @@ export default function Question({ navigation }) {
       </BottomSheet>
 
 
+      <ThemeSheet visible={themeSheetVisible} onClose={() => setThemeSheetVisible(false)} />
+
+
+
       <ConfirmDialog
-        visible={deleteModalVisible}
-        message="All data including your account will be deleted."
+        visible={!!deleteMessage}
+        message={deleteMessage}
+        loading={deleting}
         confirmLabel="Delete"
         destructive
         onConfirm={handleConfirmDelete}
-        onCancel={() => setDeleteModalVisible(false)}
+        onCancel={() => setDeleteMessage('')}
       />
 
       <ConfirmDialog
@@ -330,6 +379,16 @@ export default function Question({ navigation }) {
         confirmLabel="Sign Out"
         onConfirm={handleConfirmSignOut}
         onCancel={() => setSignOutModalVisible(false)}
+      />
+
+      <ConfirmDialog
+        visible={!!categoryToDelete}
+        message={`All quizzes and player results in "${categoryToDelete?.title}" will be deleted.`}
+        loading={deletingCategory}
+        confirmLabel="Delete"
+        destructive
+        onConfirm={handleDeleteCategory}
+        onCancel={() => setCategoryToDelete(null)}
       />
 
       <Toast message={toastMessage} />

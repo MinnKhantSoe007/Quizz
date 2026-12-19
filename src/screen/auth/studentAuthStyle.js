@@ -1,11 +1,14 @@
-import { StyleSheet } from "react-native";
-import { Colors, FontFamily, FontSize, Spacing } from "../../theme/theme";
+import { FontFamily, FontSize, Spacing, themed } from '../../theme/theme';
 import { DIMENSIONS } from "../../utils/constant";
 
-export const styles = StyleSheet.create({
+export const useStyles = themed((Colors) => ({
     container: {
         flex: 1,
         backgroundColor: Colors.background,
+    },
+
+    header: {
+        marginHorizontal: Spacing.lg,
     },
 
     scrollContent: {
@@ -22,14 +25,6 @@ export const styles = StyleSheet.create({
     logo: {
         width: DIMENSIONS.width * 0.5,
         height: DIMENSIONS.width * 0.5,
-    },
-
-    title: {
-        fontFamily: FontFamily.bold,
-        fontSize: FontSize.xl,
-        color: Colors.primary,
-        textAlign: 'center',
-        marginBottom: Spacing.xl,
     },
 
     forgotLink: {
@@ -76,4 +71,4 @@ export const styles = StyleSheet.create({
         color: Colors.textPrimary,
         marginBottom: Spacing.md,
     },
-});
+}));

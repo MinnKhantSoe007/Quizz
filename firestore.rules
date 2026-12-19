@@ -17,6 +17,11 @@ service cloud.firestore {
       return request.auth != null && role.quizzer == true && role.secureCode == quizzerCode();
     }
 
+    function ownsCategory(id) {
+      return request.auth != null
+        && isOwner(get(/databases/$(database)/documents/categories/$(id)).data.creatorUid);
+    }
+
     // Pre-check before signup: getDoc(codeCheck/<typed code>) is allowed only if it equals the
     // server code (no listing, so the code can't be enumerated). The doc need not exist.
     match /codeCheck/{code} {
@@ -38,9 +43,9 @@ service cloud.firestore {
       allow update, delete: if isOwner(resource.data.creatorUid);
     }
 
+    // Names and emails, private to each player. Quizzers get player names from history instead.
     match /players/{uid} {
-      allow read;
-      allow write: if isOwner(uid);
+      allow read, write: if isOwner(uid);
     }
 
     match /categories/{category} {
@@ -58,9 +63,23 @@ service cloud.firestore {
       allow read: if request.auth != null;
     }
 
-    // Guests play too, so creating history stays open; it is never editable.
+    // A result is readable by the player it belongs to, and by the quizzer who owns its category.
+    // Queries must filter on those fields (studentUid, categoryId) or they are rejected.
+    // Guest results aren't saved: nobody could ever read them.
+    // The score is still computed on the phone, so players can fake their own.
     match /history/{entry} {
-      allow read, create;
+      allow read: if isOwner(resource.data.studentUid)
+        || (isQuizzer() && ownsCategory(resource.data.categoryId));
+      allow create: if isOwner(request.resource.data.studentUid)
+        && request.resource.data.keys().hasOnly(
+          ['studentName', 'studentUid', 'createdAt', 'categoryName', 'categoryId', 'difficultyLevel', 'percent'])
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.percent is number
+        && request.resource.data.percent >= 0
+        && request.resource.data.percent <= 100
+        && exists(/databases/$(database)/documents/categories/$(request.resource.data.categoryId));
+      // Never editable; deleted along with the player's account or the quizzer's category.
+      allow delete: if isOwner(resource.data.studentUid) || ownsCategory(resource.data.categoryId);
     }
   }
 }

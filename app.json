@@ -2,10 +2,14 @@
   "expo": {
     "name": "Quiz Lab",
     "slug": "Quiz",
+    "scheme": "quizlab",
     "version": "1.0.0",
     "orientation": "portrait",
+    "experiments": {
+      "reactCompiler": true
+    },
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -14,7 +18,8 @@
       "infoPlist": {
         "NSFaceIDUsageDescription": "Allow $(PRODUCT_NAME) to use Face ID"
       },
-      "bundleIdentifier": "com.minnkhant.BrainStormer"
+      "bundleIdentifier": "com.minnkhant.BrainStormer",
+      "appleTeamId": "LUK42J42LC"
     },
     "android": {
       "adaptiveIcon": {
@@ -33,6 +38,7 @@
     },
     "plugins": [
       "expo-font",
+      "expo-dev-client",
       [
         "expo-local-authentication",
         {
@@ -48,7 +54,20 @@
         {
           "image": "./assets/splash.png",
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "imageWidth": 240,
+          "backgroundColor": "#ffffff",
+          "dark": {
+            "backgroundColor": "#000000"
+          }
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
         }
       ]
     ]

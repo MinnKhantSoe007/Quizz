@@ -1,8 +1,7 @@
-import { StyleSheet } from "react-native";
-import { Colors, FontFamily, FontSize, Spacing } from "../../theme/theme";
+import { FontFamily, FontSize, Spacing, themed } from '../../theme/theme';
 import { DIMENSIONS } from "../../utils/constant";
 
-export const styles = StyleSheet.create({
+export const useStyles = themed((Colors) => ({
   safeArea: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -59,4 +58,4 @@ export const styles = StyleSheet.create({
   btnSpacer: {
     height: Spacing.md,
   },
-});
+}));

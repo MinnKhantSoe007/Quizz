@@ -1,7 +1,10 @@
-import { StyleSheet } from "react-native";
-import { Shadow, Colors, FontFamily, FontSize, Radius, Spacing } from "../../theme/theme";
+import { Shadow, FontFamily, FontSize, Radius, Spacing, themed } from '../../theme/theme';
 
-export const styles = StyleSheet.create({
+export const useStyles = themed((Colors) => ({
+
+    question: {
+        flex: 1,
+    },
 
     container: {
         flex: 1,
@@ -17,6 +20,25 @@ export const styles = StyleSheet.create({
         marginBottom: Spacing.lg,
     },
 
+    saveNotice: {
+        alignSelf: 'stretch',
+        gap: Spacing.sm,
+        marginTop: Spacing.sm,
+    },
+
+    saveNoticeText: {
+        fontFamily: FontFamily.regular,
+        fontSize: FontSize.md,
+        color: Colors.error,
+        textAlign: 'center',
+    },
+
+    questionImage: {
+        width: '100%',
+        height: 180,
+        marginBottom: Spacing.md,
+    },
+
     headerTitle: {
         flex: 1,
         fontFamily: FontFamily.bold,
@@ -28,7 +50,7 @@ export const styles = StyleSheet.create({
 
     card: {
         flex: 1,
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.surface,
         borderRadius: Radius.lg,
         padding: Spacing.lg,
         ...Shadow.card,
@@ -73,6 +95,7 @@ export const styles = StyleSheet.create({
 
     rippleWrapper: {
         borderRadius: Radius.md,
+        overflow: 'hidden', // keeps the Android ripple inside the rounded corners
     },
 
     answer_container: {
@@ -143,52 +166,15 @@ export const styles = StyleSheet.create({
         color: Colors.primary,
     },
 
-    centeredView: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-
-    modalView: {
-        marginTop: 30,
-        backgroundColor: Colors.white,
-        borderRadius: Radius.lg,
-        padding: 40,
-        alignItems: 'center',
-        shadowColor: '#000',
-        shadowOffset: {
-            width: 0,
-            height: 2,
-        },
-        shadowOpacity: 0.3,
-        shadowRadius: 7,
-        elevation: 9,
-    },
-
     result_text: {
         fontFamily: FontFamily.bold,
+        color: Colors.textPrimary,
         fontSize: 24,
-    },
-
-    result_button: {
-        fontFamily: FontFamily.bold,
-        marginTop: 10,
-        fontSize: 20,
-        color: Colors.primary,
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderRadius: 10,
     },
 
     img_congraz: {
         width: 100,
         height: 100,
-    },
-
-    img_container: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: Colors.white,
     },
 
     scoreText: (isPass) => {
@@ -198,33 +184,4 @@ export const styles = StyleSheet.create({
         }
     },
 
-    sure_text: {
-        fontFamily: FontFamily.bold,
-        fontSize: 20,
-        marginBottom: 10
-    },
-
-    loose_text: {
-        fontFamily: FontFamily.regular,
-        fontSize: 16,
-        marginBottom: 10,
-        textAlign: "center"
-    },
-
-    yes: {
-        marginTop: 10,
-        fontFamily: FontFamily.bold,
-        fontSize: 18,
-        color: Colors.success,
-        marginHorizontal: 40,
-    },
-
-    no: {
-        marginTop: 10,
-        fontFamily: FontFamily.bold,
-        fontSize: 18,
-        color: Colors.error,
-        marginHorizontal: 40,
-    },
-
-})
+}));

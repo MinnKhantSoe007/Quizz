@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing } from 'react-native';
 
 /**
@@ -7,7 +7,7 @@ import { Animated, Easing } from 'react-native';
  * While `enabled` is false nothing runs and the value rests at `max`.
  */
 export function usePulse({ enabled = true, duration = 1400, min = 0.2, max = 1 } = {}) {
-  const value = useRef(new Animated.Value(max)).current;
+  const [value] = useState(() => new Animated.Value(max));
 
   useEffect(() => {
     if (!enabled) {
